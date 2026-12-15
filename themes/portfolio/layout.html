@@ -14,6 +14,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23111110'/%3E%3Cpath d='M15 17l7 7-7 7' fill='none' stroke='%23e5e5e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 31h8' stroke='%23e5e5e5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
 :root{
+  --ease-out:cubic-bezier(.23,1,.32,1);
   --bg:#101010;--surface:#171717;--text:#ededed;--body:#c9c9c9;--muted:#9c9c9c;--faint:#6b6b6b;
   --border:#262626;--code-bg:#161616;--selection:rgba(237,237,237,.16);
   --sans:"Manrope Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -27,15 +28,15 @@
 html{scroll-behavior:smooth;scrollbar-gutter:stable}
 body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sans);font-size:16.5px;line-height:1.75;-webkit-font-smoothing:antialiased;transition:background .2s}
 ::selection{background:var(--selection)}
+:focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:4px}
 .wrap{max-width:720px;margin:0 auto;padding:0 1.25rem}
 /* top bar */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:1.4rem;padding:1rem 1.25rem;font-size:.85rem;line-height:1.4;max-width:720px;margin:0 auto}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
-.nav-links a{color:var(--muted);text-decoration:none}
-.nav-links a:hover{color:var(--text)}
-.icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
+.icon-btn:active{transform:scale(.97)}
 .icon-btn svg{display:block}
-.icon-btn:hover{color:var(--text)}
 /* article */
 .prose{padding:2.4rem 0}
 .prose h1{color:var(--text);font-family:var(--sans);font-weight:600;font-size:2rem;line-height:1.2;letter-spacing:-.02em;margin:.5rem 0 1.4rem}
@@ -45,8 +46,7 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .prose p{margin:.9em 0}
 .prose ul,.prose ol{margin:.9em 0 .9em 1.4em}
 .prose li{margin:.32em 0}
-.prose a{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
-.prose a:hover{text-decoration-color:var(--text)}
+.prose a{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
 .prose strong{color:var(--text);font-weight:600}
 .prose hr{border:0;border-top:1px solid var(--border);margin:2.4em 0}
 .prose table{width:100%;border-collapse:collapse;margin:1.3em 0;font-size:.86rem;display:block;overflow-x:auto}
@@ -62,7 +62,6 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .prose h1,.prose h2,.prose h3{scroll-margin-top:1.25rem}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem}
 .back svg{width:14px;height:14px}
-.back:hover{color:var(--text)}
 /* syntax highlighting (prism) - greyscale */
 code[class*=language-]{font-family:var(--mono)}
 .token.comment,.token.prolog,.token.cdata{color:var(--faint);font-style:italic}
@@ -78,38 +77,37 @@ code[class*=language-]{font-family:var(--mono)}
 .toc ul::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--border)}
 .toc li{margin:0}
 .toc a{display:block;font-size:.8rem;color:var(--faint);text-decoration:none;padding:.3rem 0 .3rem 1rem;line-height:1.4;transition:color .15s}
-.toc a:hover{color:var(--text)}
 .toc a.active{color:var(--text)}
-.toc-ind{position:absolute;left:0;top:0;width:2px;height:0;margin:0;padding:0;list-style:none;background:var(--text);border-radius:1px;transition:transform .25s cubic-bezier(.4,0,.2,1),height .25s cubic-bezier(.4,0,.2,1);will-change:transform,height}
+.toc-ind{position:absolute;left:0;top:0;width:2px;height:0;margin:0;padding:0;list-style:none;background:var(--text);border-radius:1px;transition:transform 180ms var(--ease-out);will-change:transform}
 @media(max-width:1150px){.toc{display:none}}
 /* floating pill table of contents (small screens) */
 .island{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%);z-index:120;pointer-events:none}
-.island-inner{pointer-events:auto;display:flex;flex-direction:column-reverse;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:999px;overflow:hidden;transition:width .38s cubic-bezier(.3,.7,.3,1),border-radius .18s ease}
+.island-inner{pointer-events:auto;display:flex;flex-direction:column-reverse;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:999px;overflow:hidden;transform-origin:bottom center;transition:width .25s var(--ease-out),border-radius .25s var(--ease-out)}
 .island.open .island-inner{width:min(88vw,350px);border-radius:18px}
 @media(min-width:1151px){.island{display:none}}
-.island-head{display:flex;align-items:center;gap:.6rem;width:100%;padding:.55rem 1rem;background:none;border:0;color:var(--text);font:inherit;font-size:.82rem;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-align:left}
+.island-head{display:flex;align-items:center;gap:.6rem;width:100%;padding:.55rem 1rem;background:none;border:0;color:var(--text);font:inherit;font-size:.82rem;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-align:left;transition:transform 160ms var(--ease-out)}
+.island-head:active{transform:scale(.97)}
 .island-current{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .island-ring{position:relative;flex:0 0 22px;width:22px;height:22px}
 .island-ring svg{display:block;width:22px;height:22px;transform:rotate(-90deg)}
 .island-ring circle{fill:none;stroke-width:2.5}
 .island-ring .ring-bg{stroke:var(--border)}
 .island-ring .ring-fg{stroke:var(--text);stroke-linecap:round;stroke-dasharray:53.41;stroke-dashoffset:53.41;transition:stroke-dashoffset .15s linear}
-.island-chev{flex:0 0 12px;color:var(--faint);transition:transform .4s cubic-bezier(.3,.7,.3,1),color .2s}
-.island-head:hover .island-chev{color:var(--text)}
+.island-chev{flex:0 0 12px;color:var(--faint);transition:transform .22s var(--ease-out),color .15s var(--ease-out)}
 .island.open .island-chev{transform:rotate(180deg)}
-.island-menu{list-style:none;margin:0;padding:0;max-height:0;opacity:0;overflow:hidden;transition:max-height .45s cubic-bezier(.3,.7,.3,1),opacity .25s ease,padding .35s ease}
-.island.open .island-menu{max-height:min(58vh,420px);opacity:1;overflow-y:auto;padding:.9rem .7rem .7rem}
+.island-menu{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s var(--ease-out),opacity .25s var(--ease-out)}
+.island-menu>ul{list-style:none;margin:0;padding:0;overflow:hidden;min-height:0}
+.island.open .island-menu{grid-template-rows:1fr;opacity:1}
+.island.open .island-menu>ul{overflow-y:auto;padding:.9rem .7rem .7rem;max-height:min(58vh,420px)}
 .island-menu a{display:block;color:var(--muted);text-decoration:none;font-size:.82rem;line-height:1.35;padding:.5rem .7rem;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
-.island-menu a:hover{background:var(--border);color:var(--text)}
 .island-menu a.active{background:var(--border);color:var(--text)}
 /* footer */
 footer{border-top:1px solid var(--border);margin-top:3rem;padding:1.5rem 0 2.5rem;font-size:.78rem;color:var(--faint)}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 footer a{color:var(--muted);text-decoration:none}
-footer a:hover{color:var(--text)}
 /* theme reveal: the incoming theme expands as a circle from the toggle */
 html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .6s cubic-bezier(.3,.7,.3,1) forwards}
+html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
 @keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 /* tikz diagrams (rendered client-side by TikZJax) */
@@ -121,6 +119,16 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 figure.tikz:not(.tikz-loading) .tikz-placeholder,figure.tikz.tikz-failed .tikz-spinner{display:none}
 /* the theme is dark by default, so invert SVG strokes in dark mode */
 html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180deg)}
+@media (hover:hover) and (pointer:fine){
+.nav-links a:hover{color:var(--text)}
+.icon-btn:hover{color:var(--text)}
+.prose a:hover{text-decoration-color:var(--text)}
+.back:hover{color:var(--text)}
+.toc a:hover{color:var(--text)}
+.island-head:hover .island-chev{color:var(--text)}
+.island-menu a:hover{background:var(--border);color:var(--text)}
+footer a:hover{color:var(--text)}
+}
 </style>
 </head>
 <body>
@@ -144,7 +152,7 @@ html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180d
 <span class="island-current" id="island-current">{{ (index .TOC 0).Text }}</span>
 <svg class="island-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
 </button>
-<ul class="island-menu" id="island-menu">{{ range .TOC }}<li><a href="#{{ .ID }}">{{ .Text }}</a></li>{{ end }}</ul>
+<div class="island-menu" id="island-menu"><ul>{{ range .TOC }}<li><a href="#{{ .ID }}">{{ .Text }}</a></li>{{ end }}</ul></div>
 </div>
 </nav>
 {{ end }}
