@@ -81,7 +81,7 @@ jobs:
           "$(go env GOPATH)/bin/kite" build
 
           posts=$(find content -name '*.md' | wc -l)
-          cards=$(find output -name og.png | wc -l)
+          cards=$(find output -mindepth 2 -name og.png | wc -l)
           if [ "$cards" -ne "$posts" ]; then
             echo "expected $posts og.png cards, found $cards" >&2
             exit 1
