@@ -82,8 +82,8 @@ code[class*=language-]{font-family:var(--mono)}
 @media(max-width:1150px){.toc{display:none}}
 /* floating pill table of contents (small screens) */
 .island{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%);z-index:120;pointer-events:none}
-.island-inner{pointer-events:auto;display:flex;flex-direction:column-reverse;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:999px;overflow:hidden;transform-origin:bottom center;transition:width .25s var(--ease-out),border-radius .25s var(--ease-out)}
-.island.open .island-inner{width:min(88vw,350px);border-radius:18px}
+.island-inner{pointer-events:auto;display:flex;flex-direction:column-reverse;width:min(88vw,350px);background:var(--surface);border:1px solid var(--border);border-radius:24px;overflow:hidden;transform-origin:bottom center;transform:scale(.98);transition:transform .25s var(--ease-out)}
+.island.open .island-inner{transform:scale(1)}
 @media(min-width:1151px){.island{display:none}}
 .island-head{display:flex;align-items:center;gap:.6rem;width:100%;padding:.55rem 1rem;background:none;border:0;color:var(--text);font:inherit;font-size:.82rem;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-align:left;transition:transform 160ms var(--ease-out)}
 .island-head:active{transform:scale(.97)}
