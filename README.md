@@ -19,6 +19,8 @@ kite build          # render into output/
 config.yaml                  site title, author, theme
 content/*.md                 one file per blog post
 og.typ                       Typst template for post social cards
+site-og.typ                  Typst template for the homepage social card
+static/og.png                rendered homepage social card (1200x630)
 themes/portfolio/            the theme (home.html + layout.html)
 output/                      build output (gitignored)
 .github/workflows/deploy.yml build and rsync to the server
@@ -44,6 +46,13 @@ Cards are rendered at deploy time, so CI installs pinned versions of Typst and
 the Iosevka NF font the template asks for (cached between runs). Rendering is
 `--ppi 72`, so the template's `width: 1200pt, height: 630pt` page maps 1:1 to
 pixels.
+
+The homepage has its own social card, `static/og.png`, rendered from
+`site-og.typ` and linked from `og:image` / `twitter:image` in `home.html`:
+
+```sh
+typst compile site-og.typ static/og.png --ppi 72
+```
 
 ## Design
 

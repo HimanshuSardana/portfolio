@@ -4,6 +4,18 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="{{ .SiteTitle }}" />
+<meta property="og:description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
+<meta property="og:url" content="https://himanshu.co/" />
+<meta property="og:image" content="https://himanshu.co/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Himanshu Sardana — Developer, Go, Python, TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{{ .SiteTitle }}" />
+<meta name="twitter:description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
+<meta name="twitter:image" content="https://himanshu.co/og.png" />
 <title>{{ .SiteTitle }}</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@latest/400.css" rel="stylesheet" />
