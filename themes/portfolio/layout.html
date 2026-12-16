@@ -56,6 +56,27 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .prose :not(pre)>code{background:var(--code-bg);color:var(--text);padding:.12em .4em;border-radius:6px;border:1px solid var(--border)}
 .prose pre{background:var(--code-bg);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;overflow:auto;font-size:.82rem;line-height:1.75;margin:1.3em 0}
 .prose pre code{font-size:inherit}
+/* copy button on code blocks */
+.kite-code{position:relative}
+.kite-copy{position:absolute;top:.55rem;right:.55rem;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;padding:0;font:inherit;color:var(--text,currentColor);background:var(--code-bg,transparent);border:1px solid var(--border,color-mix(in srgb,currentColor 22%,transparent));border-radius:.45rem;cursor:pointer;opacity:.5;transition:opacity 150ms var(--ease-out,ease-out),transform 160ms var(--ease-out,ease-out),background-color 150ms var(--ease-out,ease-out),border-color 150ms var(--ease-out,ease-out)}
+.kite-copy:active{transform:scale(.96)}
+.kite-copy:focus-visible{opacity:1;outline:2px solid currentColor;outline-offset:2px}
+.kite-copy[data-copied]{opacity:1}
+.kite-copy-icons{position:relative;display:block;width:.9rem;height:.9rem}
+.kite-copy-icons svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity 150ms var(--ease-out,ease-out),transform 150ms var(--ease-out,ease-out)}
+.kite-copy-check{opacity:0;transform:scale(.9)}
+.kite-copy[data-copied] .kite-copy-icon{opacity:0;transform:scale(.9)}
+.kite-copy[data-copied] .kite-copy-check{opacity:1;transform:scale(1)}
+.kite-copy-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (hover:hover) and (pointer:fine){
+.kite-code:hover .kite-copy{opacity:1}
+.kite-copy:hover{background:color-mix(in srgb,currentColor 8%,var(--code-bg,transparent));border-color:color-mix(in srgb,currentColor 32%,transparent)}
+}
+@media (hover:none){.kite-copy{opacity:.8}}
+@media (prefers-reduced-motion:reduce){
+.kite-copy,.kite-copy-icons svg{transition:none}
+.kite-copy:active{transform:none}
+}
 .prose blockquote{border-left:2px solid var(--border);padding:.15rem 0 .15rem 1.1rem;margin:1.3em 0;color:var(--muted)}
 .prose blockquote p{margin:.3em 0}
 .prose img{max-width:100%;border-radius:12px}
@@ -418,6 +439,72 @@ footer a:hover{color:var(--text)}
   } else {
     window.__kiteRenderAllTikZ();
   }
+})();
+</script>
+<script>
+// Copy button on code blocks. Wraps each <pre> in a .kite-code container and
+// copies the block's text on click. Pages already carrying buttons from kite's
+// build step are left alone, so the two never double up.
+(function(){
+  if (document.querySelector('.kite-copy')) return;
+  var ICONS = '<span class="kite-copy-icons">' +
+    '<svg class="kite-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+    '<svg class="kite-copy-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>' +
+    '<span class="kite-copy-live" aria-live="polite"></span>';
+
+  Array.prototype.forEach.call(document.querySelectorAll('.prose pre'), function(pre){
+    var code = pre.querySelector('code');
+    if (!code || /language-(tikz|mermaid)/.test(code.className)) return;
+    var box = document.createElement('div');
+    box.className = 'kite-code';
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(pre);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'kite-copy';
+    btn.setAttribute('aria-label', 'Copy code');
+    btn.innerHTML = ICONS;
+    box.appendChild(btn);
+  });
+
+  function copyText(text){
+    function fallback(){
+      return new Promise(function(resolve, reject){
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch(e) {}
+        ta.remove();
+        if (ok) resolve(); else reject(new Error('copy failed'));
+      });
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(fallback);
+    }
+    return fallback();
+  }
+
+  document.addEventListener('click', function(e){
+    var btn = e.target && e.target.closest ? e.target.closest('.kite-copy') : null;
+    if (!btn) return;
+    var box = btn.closest('.kite-code');
+    var code = box && box.querySelector('pre code');
+    if (!code) return;
+    var live = btn.querySelector('.kite-copy-live');
+    clearTimeout(btn._copyTimer);
+    copyText(code.textContent).then(function(){
+      btn.setAttribute('data-copied', '');
+      if (live) live.textContent = 'Copied';
+      btn._copyTimer = setTimeout(function(){
+        btn.removeAttribute('data-copied');
+        if (live) live.textContent = '';
+      }, 1600);
+    }, function(){});
+  });
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
