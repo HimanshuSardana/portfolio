@@ -148,8 +148,9 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 @keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 /* tikz diagrams (rendered client-side by TikZJax) */
-.prose .tikz{margin:1.6em 0;min-height:120px;display:flex;align-items:center;justify-content:center}
-.prose .tikz svg{max-width:100%;height:auto}
+.prose .tikz{margin:1.6em 0;display:flex;align-items:center;justify-content:center}
+.prose .tikz.tikz-loading{min-height:120px}
+.prose .tikz svg{display:block;max-width:100%;height:auto}
 .tikz-placeholder{display:flex;align-items:center;gap:.6rem;color:var(--faint);font-size:.82rem}
 .tikz-spinner{width:18px;height:18px;flex:0 0 auto;border-radius:50%;border:2px solid var(--border);border-top-color:var(--muted);animation:tikz-spin .9s linear infinite}
 @keyframes tikz-spin{to{transform:rotate(360deg)}}
