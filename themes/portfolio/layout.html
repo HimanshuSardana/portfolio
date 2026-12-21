@@ -87,15 +87,14 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .kite-audio-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer;transition:transform 160ms var(--ease-out),border-color .15s var(--ease-out),background-color .15s var(--ease-out)}
 .kite-audio-btn:active{transform:scale(.95)}
 .kite-audio-btn svg{display:block;width:.95rem;height:.95rem}
-.kite-audio-btn .kite-audio-pause{display:none}
-.kite-audio.is-playing .kite-audio-btn .kite-audio-play{display:none}
-.kite-audio.is-playing .kite-audio-btn .kite-audio-pause{display:block}
+.kite-audio-icon path{transition:d 220ms var(--ease-out);d:path("M8 5 L13 8.5 L13 15.5 L8 19 Z M13 8.5 L19 12 L19 12 L13 15.5 Z")}
+.kite-audio.is-playing .kite-audio-icon path{d:path("M6 5 L10 5 L10 19 L6 19 Z M14 5 L18 5 L18 19 L14 19 Z")}
 .kite-audio-wave{position:relative;flex:1 1 auto;min-width:0;height:2.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .kite-audio-wave:focus-visible{outline:2px solid var(--text);outline-offset:4px;border-radius:4px}
 .kite-audio-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:1px;pointer-events:none;color:color-mix(in srgb,var(--text) 15%,transparent)}
 .kite-audio-bars-played{color:var(--text);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
 .kite-audio-bars span{flex:1 1 0;min-width:1px;max-width:4px;height:10%;border-radius:1px;background:currentColor}
-@media (prefers-reduced-motion:reduce){.kite-audio-btn{transition:none}.kite-audio-btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.kite-audio-btn,.kite-audio-icon path{transition:none}.kite-audio-btn:active{transform:none}}
 .prose h1,.prose h2,.prose h3{scroll-margin-top:1.25rem}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem}
 .back svg{width:14px;height:14px}
@@ -588,8 +587,7 @@ footer a:hover{color:var(--text)}
     btn.type = 'button';
     btn.className = 'kite-audio-btn';
     btn.setAttribute('aria-label', 'Play');
-    btn.innerHTML = '<svg class="kite-audio-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' +
-      '<svg class="kite-audio-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+    btn.innerHTML = '<svg class="kite-audio-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5 L13 8.5 L13 15.5 L8 19 Z M13 8.5 L19 12 L19 12 L13 15.5 Z"/></svg>';
 
     var wave = document.createElement('div');
     wave.className = 'kite-audio-wave';
