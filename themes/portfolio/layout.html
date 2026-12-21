@@ -353,9 +353,9 @@ footer a:hover{color:var(--text)}
 })();
 </script>
 <script>
-// Diagrams: rewrite ```tikz fenced blocks into placeholder figures with a
-// spinner. Source stays inert until the figure scrolls near the viewport;
-// only then is it compiled by TikZJax. Runs before Prism and tikzjax.js.
+// Diagrams: rewrite ```tikz fenced blocks into placeholder figures and render
+// lazily via Kroki. TikZJax's hosted assets are unreliable (403), so we use
+// server-side rendering and insert the returned SVG.
 (function(){
   var figures = [];
   Array.prototype.forEach.call(document.querySelectorAll('pre > code.language-tikz'), function(code){
@@ -371,87 +371,61 @@ footer a:hover{color:var(--text)}
     label.className = 'tikz-loading-text';
     label.textContent = 'Rendering diagram\u2026';
     ph.appendChild(spin); ph.appendChild(label);
-    var src = document.createElement('script');
-    src.type = 'text/plain';
-    src.className = 'tikz-source';
-    src.textContent = code.textContent;
-    fig.appendChild(ph); fig.appendChild(src);
+    fig.appendChild(ph);
     pre.parentNode.replaceChild(fig, pre);
-    figures.push({ fig: fig, label: label, text: code.textContent });
-    setTimeout(function(){ if (isLoading(fig)) markFailed(fig, label); }, 30000);
+    figures.push({ fig: fig, label: label, text: code.textContent, done: false });
   });
   if (!figures.length) return;
 
-  function isLoading(fig){
-    return fig.classList.contains('tikz-loading') && !fig.querySelector('svg');
+  function markFailed(item){
+    if (item.done) return;
+    item.done = true;
+    item.fig.classList.add('tikz-failed');
+    item.fig.classList.remove('tikz-loading');
+    if (item.label) item.label.textContent = 'Diagram failed to load.';
   }
-  function markFailed(fig, label){
-    if (!isLoading(fig)) return;
-    fig.classList.add('tikz-failed');
-    if (label) label.textContent = 'Diagram failed to load.';
+  function markDone(item, svgText){
+    if (item.done) return;
+    item.done = true;
+    var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    var svg = doc.querySelector('svg');
+    if (!svg || doc.querySelector('parsererror')) { markFailed(item); return; }
+    item.fig.appendChild(document.importNode(svg, true));
+    item.fig.classList.remove('tikz-loading');
   }
-  function failAll(){ figures.forEach(function(it){ markFailed(it.fig, it.label); }); }
-
-  // TikZJax swaps the script for an <svg>; drop the spinner when it lands
-  new MutationObserver(function(muts){
-    muts.forEach(function(m){
-      Array.prototype.forEach.call(m.addedNodes, function(n){
-        if (n.tagName !== 'SVG' && !(n.querySelector && n.querySelector('svg'))) return;
-        var fig = n;
-        while (fig && !(fig.classList && fig.classList.contains('tikz'))) fig = fig.parentNode;
-        if (fig) fig.classList.remove('tikz-loading');
-      });
+  function wrapTikz(src){
+    var s = (src || '').trim();
+    if (/\\documentclass/.test(s)) return s;
+    return '\\documentclass[tikz,border=8pt]{standalone}\n'
+      + '\\usepackage{tikz}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n'
+      + '\\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,backgrounds,decorations.pathreplacing,matrix,chains,scopes,patterns}\n'
+      + '\\begin{document}\n' + s + '\n\\end{document}\n';
+  }
+  function render(item){
+    if (item.done) return;
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = setTimeout(function(){ if (ctrl) ctrl.abort(); markFailed(item); }, 30000);
+    fetch('https://kroki.io/tikz/svg', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: wrapTikz(item.text),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(res){
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }).then(function(svg){
+      clearTimeout(t);
+      markDone(item, svg);
+    }).catch(function(){
+      clearTimeout(t);
+      markFailed(item);
     });
-  }).observe(document.body, { childList: true, subtree: true });
-
-  // coalesce rapid intersections into one TikZJax pass
-  var timer = null;
-  var renderRetries = 0;
-  var pendingRender = false;
-  function requestRender(){
-    if (timer) return;
-    pendingRender = true;
-    timer = setTimeout(function(){
-      timer = null;
-      var fn = window.__kiteTikzRender;
-      if (typeof fn !== 'function') {
-        if (window.__kiteTikzLoadError) { failAll(); return; }
-        if (renderRetries++ < 150) { requestRender(); return; } // wait for tikzjax to load
-        failAll(); return;
-      }
-      renderRetries = 0;
-      pendingRender = false;
-      if (!document.querySelector('figure.tikz script[type="text/tikz"]')) return;
-      try { fn(); } catch (e) { failAll(); }
-    }, 100);
-  }
-  window.__kiteTikzReady = function(){ if (pendingRender) { clearTimeout(timer); timer = null; renderRetries = 0; requestRender(); } };
-  function activate(item){
-    var src = item.fig.querySelector('script.tikz-source');
-    if (src) {
-      var live = document.createElement('script');
-      live.type = 'text/tikz';
-      live.textContent = item.text;
-      src.parentNode.replaceChild(live, src);
-    }
-    requestRender();
   }
   function itemFor(el){
     for (var i = 0; i < figures.length; i++) if (figures[i].fig === el) return figures[i];
     return null;
   }
-  window.__kiteRenderAllTikZ = function(){
-    figures.forEach(function(item){
-      var src = item.fig.querySelector('script.tikz-source');
-      if (src && !item.fig.querySelector('svg')) {
-        var live = document.createElement('script');
-        live.type = 'text/tikz';
-        live.textContent = item.text;
-        src.parentNode.replaceChild(live, src);
-      }
-    });
-    requestRender();
-  };
+  window.__kiteRenderAllTikZ = function(){ figures.forEach(render); };
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
@@ -459,7 +433,7 @@ footer a:hover{color:var(--text)}
         var item = itemFor(en.target);
         if (!item) return;
         io.unobserve(en.target);
-        activate(item);
+        render(item);
       });
     }, { rootMargin: '400px 0px' });
     figures.forEach(function(item){ io.observe(item.fig); });
@@ -832,17 +806,6 @@ footer a:hover{color:var(--text)}
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" data-autoloader-path="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
-<script src="https://tikzjax.com/v1/tikzjax.js" onerror="window.__kiteTikzLoadError=true"></script>
-<script>
-// Capture TikZJax's on-load renderer so diagrams render on demand (see the
-// transformer above). Withheld from window.onload, it fires only when the
-// lazy loader calls it with a figure's source present.
-try {
-  if (typeof window.onload === 'function') { window.__kiteTikzRender = window.onload; }
-} catch (e) {}
-window.onload = null;
-if (typeof window.__kiteTikzReady === 'function') window.__kiteTikzReady();
-</script>
 
 </body>
 </html>
