@@ -84,17 +84,18 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .kite-audio{margin:1.5em 0;display:flex;align-items:center;gap:.85rem}
 .kite-audio audio{width:100%}
 .kite-audio.is-ready audio{display:none}
-.kite-audio-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer;transition:transform 160ms var(--ease-out),border-color .15s var(--ease-out),background-color .15s var(--ease-out)}
+.kite-audio-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--ease-out),border-color .15s var(--ease-out),background-color .15s var(--ease-out)}
 .kite-audio-btn:active{transform:scale(.95)}
 .kite-audio-btn svg{display:block;width:.95rem;height:.95rem}
 .kite-audio-icon path{transition:d 220ms var(--ease-out);d:path("M8 5 L13 8.5 L13 15.5 L8 19 Z M13 8.5 L19 12 L19 12 L13 15.5 Z")}
 .kite-audio.is-playing .kite-audio-icon path{d:path("M6 5 L10 5 L10 19 L6 19 Z M14 5 L18 5 L18 19 L14 19 Z")}
-.kite-audio-wave{position:relative;flex:1 1 auto;min-width:0;height:2.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.kite-audio-wave{position:relative;flex:1 1 auto;min-width:0;height:2.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .kite-audio-wave:focus-visible{outline:2px solid var(--text);outline-offset:4px;border-radius:4px}
 .kite-audio-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:1px;pointer-events:none;color:color-mix(in srgb,var(--text) 15%,transparent)}
 .kite-audio-bars-played{color:var(--text);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+.kite-audio-wave.seek-animate .kite-audio-bars-played{transition:clip-path 320ms cubic-bezier(.34,1.56,.64,1)}
 .kite-audio-bars span{flex:1 1 0;min-width:1px;max-width:4px;height:10%;border-radius:1px;background:currentColor}
-@media (prefers-reduced-motion:reduce){.kite-audio-btn,.kite-audio-icon path{transition:none}.kite-audio-btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.kite-audio-btn,.kite-audio-icon path,.kite-audio-wave.seek-animate .kite-audio-bars-played{transition:none}.kite-audio-btn:active{transform:none}}
 .prose h1,.prose h2,.prose h3{scroll-margin-top:1.25rem}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem}
 .back svg{width:14px;height:14px}
@@ -646,7 +647,7 @@ footer a:hover{color:var(--text)}
     }
     function tick(){
       if (audio.paused || audio.ended) return;
-      if (!dragging) updateProgress();
+      if (!dragging && !wave.classList.contains('seek-animate')) updateProgress();
       raf = requestAnimationFrame(tick);
     }
 
@@ -679,7 +680,7 @@ footer a:hover{color:var(--text)}
       setProgress(0);
     });
     audio.addEventListener('timeupdate', function(){
-      if (!dragging) updateProgress();
+      if (!dragging && !wave.classList.contains('seek-animate')) updateProgress();
     });
     audio.addEventListener('loadedmetadata', updateProgress);
     audio.addEventListener('durationchange', updateProgress);
@@ -694,21 +695,39 @@ footer a:hover{color:var(--text)}
       var rect = wave.getBoundingClientRect();
       return rect.width ? (e.clientX - rect.left) / rect.width : 0;
     }
+    var seekAnimTimer = 0;
+    var dragMoved = false;
+    function animateSeek(){
+      wave.classList.add('seek-animate');
+      clearTimeout(seekAnimTimer);
+      seekAnimTimer = setTimeout(function(){ wave.classList.remove('seek-animate'); updateProgress(); }, 340);
+    }
+    function cancelSeekAnim(){
+      clearTimeout(seekAnimTimer);
+      wave.classList.remove('seek-animate');
+    }
     wave.addEventListener('pointerdown', function(e){
       if (!duration()) return;
       dragging = true;
+      dragMoved = false;
       if (wave.setPointerCapture) {
         try { wave.setPointerCapture(e.pointerId); } catch (err) {}
       }
+      animateSeek();
       seekRatio(eventRatio(e));
       e.preventDefault();
     });
     wave.addEventListener('pointermove', function(e){
-      if (dragging) seekRatio(eventRatio(e));
+      if (dragging) {
+        dragMoved = true;
+        cancelSeekAnim();
+        seekRatio(eventRatio(e));
+      }
     });
     function stopDrag(e){
       if (!dragging) return;
       dragging = false;
+      if (dragMoved) cancelSeekAnim();
       if (wave.releasePointerCapture) {
         try { wave.releasePointerCapture(e.pointerId); } catch (err) {}
       }
@@ -719,12 +738,13 @@ footer a:hover{color:var(--text)}
       var step = 0;
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step = 0.05;
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step = -0.05;
-      else if (e.key === 'Home') { e.preventDefault(); seekRatio(0); return; }
-      else if (e.key === 'End') { e.preventDefault(); seekRatio(1); return; }
+      else if (e.key === 'Home') { e.preventDefault(); animateSeek(); seekRatio(0); return; }
+      else if (e.key === 'End') { e.preventDefault(); animateSeek(); seekRatio(1); return; }
       else return;
       var d = duration();
       if (!d) return;
       e.preventDefault();
+      animateSeek();
       seekRatio(audio.currentTime / d + step);
     });
   }
