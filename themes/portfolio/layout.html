@@ -80,6 +80,22 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .prose blockquote{border-left:2px solid var(--border);padding:.15rem 0 .15rem 1.1rem;margin:1.3em 0;color:var(--muted)}
 .prose blockquote p{margin:.3em 0}
 .prose img{max-width:100%;border-radius:12px}
+/* audio snippets */
+.kite-audio{margin:1.5em 0;display:flex;align-items:center;gap:.85rem}
+.kite-audio audio{width:100%}
+.kite-audio.is-ready audio{display:none}
+.kite-audio-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer;transition:transform 160ms var(--ease-out),border-color .15s var(--ease-out),background-color .15s var(--ease-out)}
+.kite-audio-btn:active{transform:scale(.95)}
+.kite-audio-btn svg{display:block;width:.95rem;height:.95rem}
+.kite-audio-btn .kite-audio-pause{display:none}
+.kite-audio.is-playing .kite-audio-btn .kite-audio-play{display:none}
+.kite-audio.is-playing .kite-audio-btn .kite-audio-pause{display:block}
+.kite-audio-wave{position:relative;flex:1 1 auto;min-width:0;height:2.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.kite-audio-wave:focus-visible{outline:2px solid var(--text);outline-offset:4px;border-radius:4px}
+.kite-audio-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:1px;pointer-events:none;color:var(--muted)}
+.kite-audio-bars-played{color:var(--text);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+.kite-audio-bars span{flex:1 1 0;min-width:1px;max-width:4px;height:10%;border-radius:1px;background:currentColor}
+@media (prefers-reduced-motion:reduce){.kite-audio-btn{transition:none}.kite-audio-btn:active{transform:none}}
 .prose h1,.prose h2,.prose h3{scroll-margin-top:1.25rem}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem}
 .back svg{width:14px;height:14px}
@@ -149,6 +165,7 @@ html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180d
 .island-head:hover .island-chev{color:var(--text)}
 .island-menu a:hover{background:var(--border);color:var(--text)}
 footer a:hover{color:var(--text)}
+.kite-audio-btn:hover{border-color:var(--muted);background:var(--border)}
 }
 </style>
 </head>
@@ -442,6 +459,282 @@ footer a:hover{color:var(--text)}
 })();
 </script>
 <script>
+// Audio snippets: play button + waveform that doubles as a seekable progress
+// bar. Upgrades kite's .kite-audio <audio> markup, or raw <audio> in a post.
+// Also rewrites ```audio fenced blocks so older kite builds still work.
+(function(){
+  var BAR_COUNT = 80;
+
+  Array.prototype.forEach.call(document.querySelectorAll('.prose pre > code.language-audio'), function(code){
+    var pre = code.parentNode;
+    if (!pre || pre.tagName !== 'PRE') return;
+    var src = (code.textContent || '').trim().split(/\r?\n/)[0].trim();
+    if (!src) return;
+    var fig = document.createElement('figure');
+    fig.className = 'kite-audio';
+    var audio = document.createElement('audio');
+    audio.setAttribute('controls', '');
+    audio.setAttribute('preload', 'metadata');
+    audio.setAttribute('src', src);
+    fig.appendChild(audio);
+    pre.parentNode.replaceChild(fig, pre);
+  });
+
+  var audios = Array.prototype.slice.call(document.querySelectorAll('.prose audio'));
+  if (!audios.length) return;
+
+  var peaksCache = {};
+  var decodeCtx = null;
+  var decodeTried = false;
+
+  function getDecodeCtx(){
+    if (decodeTried) return decodeCtx;
+    decodeTried = true;
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var Live = window.AudioContext || window.webkitAudioContext;
+    try {
+      if (Offline) decodeCtx = new Offline(1, 1, 44100);
+      else if (Live) decodeCtx = new Live();
+    } catch (e) { decodeCtx = null; }
+    return decodeCtx;
+  }
+
+  function computePeaks(buffer, count){
+    var channels = [];
+    for (var ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
+    var len = buffer.length;
+    var peaks = new Array(count);
+    var max = 0;
+    for (var b = 0; b < count; b++) {
+      var start = Math.floor(b * len / count);
+      var end = Math.max(start + 1, Math.floor((b + 1) * len / count));
+      var peak = 0;
+      for (var c = 0; c < channels.length; c++) {
+        var data = channels[c];
+        for (var i = start; i < end && i < len; i++) {
+          var v = data[i] < 0 ? -data[i] : data[i];
+          if (v > peak) peak = v;
+        }
+      }
+      peaks[b] = peak;
+      if (peak > max) max = peak;
+    }
+    if (max <= 0) return null;
+    for (var j = 0; j < count; j++) peaks[j] = Math.max(0.08, Math.min(1, peaks[j] / max));
+    return peaks;
+  }
+
+  function loadPeaks(src){
+    if (peaksCache[src]) return peaksCache[src];
+    var p = fetch(src).then(function(res){
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.arrayBuffer();
+    }).then(function(buf){
+      var ctx = getDecodeCtx();
+      if (!ctx) throw new Error('no audio context');
+      return new Promise(function(resolve, reject){
+        var out;
+        try { out = ctx.decodeAudioData(buf, resolve, reject); } catch (e) { reject(e); return; }
+        if (out && typeof out.then === 'function') out.then(resolve, reject);
+      });
+    }).then(function(buffer){
+      return computePeaks(buffer, BAR_COUNT);
+    });
+    peaksCache[src] = p;
+    return p;
+  }
+
+  function fallbackPeaks(seed){
+    var state = 2166136261;
+    for (var i = 0; i < seed.length; i++) {
+      state ^= seed.charCodeAt(i);
+      state = Math.imul(state, 16777619) >>> 0;
+    }
+    function rnd(){
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    }
+    var peaks = new Array(BAR_COUNT);
+    for (var j = 0; j < BAR_COUNT; j++) peaks[j] = 0.14 + rnd() * 0.72;
+    return peaks;
+  }
+
+  function ensureFigure(audio){
+    var fig = audio.closest ? audio.closest('.kite-audio') : null;
+    if (fig) return fig;
+    fig = document.createElement('figure');
+    fig.className = 'kite-audio';
+    audio.parentNode.insertBefore(fig, audio);
+    fig.appendChild(audio);
+    return fig;
+  }
+
+  function enhance(audio){
+    if (audio._kiteAudio) return;
+    audio._kiteAudio = true;
+
+    var fig = ensureFigure(audio);
+    var src = audio.getAttribute('src');
+    if (!src) {
+      var source = audio.querySelector('source');
+      src = source ? source.getAttribute('src') : audio.src;
+    }
+    if (!src) return;
+
+    fig.classList.add('is-ready');
+    audio.setAttribute('preload', 'metadata');
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'kite-audio-btn';
+    btn.setAttribute('aria-label', 'Play');
+    btn.innerHTML = '<svg class="kite-audio-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' +
+      '<svg class="kite-audio-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+
+    var wave = document.createElement('div');
+    wave.className = 'kite-audio-wave';
+    wave.setAttribute('role', 'slider');
+    wave.setAttribute('tabindex', '0');
+    wave.setAttribute('aria-label', 'Seek audio');
+    wave.setAttribute('aria-valuemin', '0');
+    wave.setAttribute('aria-valuemax', '100');
+    wave.setAttribute('aria-valuenow', '0');
+
+    var baseBars = document.createElement('div');
+    baseBars.className = 'kite-audio-bars kite-audio-bars-base';
+    baseBars.setAttribute('aria-hidden', 'true');
+    var playedBars = document.createElement('div');
+    playedBars.className = 'kite-audio-bars kite-audio-bars-played';
+    playedBars.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < BAR_COUNT; i++) {
+      baseBars.appendChild(document.createElement('span'));
+      playedBars.appendChild(document.createElement('span'));
+    }
+    wave.appendChild(baseBars);
+    wave.appendChild(playedBars);
+
+    fig.insertBefore(btn, audio);
+    fig.insertBefore(wave, audio);
+
+    function setPeaks(peaks){
+      for (var k = 0; k < BAR_COUNT; k++) {
+        var h = Math.round(Math.max(0.06, Math.min(1, peaks[k])) * 100) + '%';
+        baseBars.children[k].style.height = h;
+        playedBars.children[k].style.height = h;
+      }
+    }
+    setPeaks(fallbackPeaks(src));
+    loadPeaks(src).then(function(peaks){
+      if (peaks) setPeaks(peaks);
+    }, function(){});
+
+    var raf = 0;
+    var dragging = false;
+    function duration(){
+      return isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    }
+    function setProgress(p){
+      p = Math.max(0, Math.min(1, p || 0));
+      wave.style.setProperty('--played', (p * 100).toFixed(2) + '%');
+      wave.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    }
+    function updateProgress(){
+      var d = duration();
+      if (d) setProgress(audio.currentTime / d);
+    }
+    function setPlaying(on){
+      fig.classList.toggle('is-playing', on);
+      btn.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    }
+    function tick(){
+      if (audio.paused || audio.ended) return;
+      if (!dragging) updateProgress();
+      raf = requestAnimationFrame(tick);
+    }
+
+    btn.addEventListener('click', function(){
+      if (audio.paused || audio.ended) {
+        if (audio.ended) audio.currentTime = 0;
+        var p = audio.play();
+        if (p && p.catch) p.catch(function(){});
+      } else {
+        audio.pause();
+      }
+    });
+
+    audio.addEventListener('play', function(){
+      Array.prototype.forEach.call(audios, function(other){
+        if (other !== audio && !other.paused) other.pause();
+      });
+      setPlaying(true);
+      cancelAnimationFrame(raf);
+      tick();
+    });
+    audio.addEventListener('pause', function(){
+      setPlaying(false);
+      cancelAnimationFrame(raf);
+      if (!audio.ended) updateProgress();
+    });
+    audio.addEventListener('ended', function(){
+      setPlaying(false);
+      cancelAnimationFrame(raf);
+      setProgress(0);
+    });
+    audio.addEventListener('timeupdate', function(){
+      if (!dragging) updateProgress();
+    });
+    audio.addEventListener('loadedmetadata', updateProgress);
+    audio.addEventListener('durationchange', updateProgress);
+
+    function seekRatio(p){
+      p = Math.max(0, Math.min(1, p || 0));
+      var d = duration();
+      if (d) audio.currentTime = p * d;
+      setProgress(p);
+    }
+    function eventRatio(e){
+      var rect = wave.getBoundingClientRect();
+      return rect.width ? (e.clientX - rect.left) / rect.width : 0;
+    }
+    wave.addEventListener('pointerdown', function(e){
+      if (!duration()) return;
+      dragging = true;
+      if (wave.setPointerCapture) {
+        try { wave.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      seekRatio(eventRatio(e));
+      e.preventDefault();
+    });
+    wave.addEventListener('pointermove', function(e){
+      if (dragging) seekRatio(eventRatio(e));
+    });
+    function stopDrag(e){
+      if (!dragging) return;
+      dragging = false;
+      if (wave.releasePointerCapture) {
+        try { wave.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+    }
+    wave.addEventListener('pointerup', stopDrag);
+    wave.addEventListener('pointercancel', stopDrag);
+    wave.addEventListener('keydown', function(e){
+      var step = 0;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step = 0.05;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step = -0.05;
+      else if (e.key === 'Home') { e.preventDefault(); seekRatio(0); return; }
+      else if (e.key === 'End') { e.preventDefault(); seekRatio(1); return; }
+      else return;
+      var d = duration();
+      if (!d) return;
+      e.preventDefault();
+      seekRatio(audio.currentTime / d + step);
+    });
+  }
+
+  audios.forEach(enhance);
+})();
+</script>
+<script>
 // Copy button on code blocks. Wraps each <pre> in a .kite-code container and
 // copies the block's text on click. Pages already carrying buttons from kite's
 // build step are left alone, so the two never double up.
@@ -454,7 +747,7 @@ footer a:hover{color:var(--text)}
 
   Array.prototype.forEach.call(document.querySelectorAll('.prose pre'), function(pre){
     var code = pre.querySelector('code');
-    if (!code || /language-(tikz|mermaid)/.test(code.className)) return;
+    if (!code || /language-(tikz|mermaid|audio)/.test(code.className)) return;
     var box = document.createElement('div');
     box.className = 'kite-code';
     pre.parentNode.insertBefore(box, pre);
