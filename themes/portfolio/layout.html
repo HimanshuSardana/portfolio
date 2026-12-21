@@ -92,7 +92,7 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .kite-audio.is-playing .kite-audio-btn .kite-audio-pause{display:block}
 .kite-audio-wave{position:relative;flex:1 1 auto;min-width:0;height:2.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .kite-audio-wave:focus-visible{outline:2px solid var(--text);outline-offset:4px;border-radius:4px}
-.kite-audio-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:1px;pointer-events:none;color:var(--muted)}
+.kite-audio-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:1px;pointer-events:none;color:color-mix(in srgb,var(--text) 15%,transparent)}
 .kite-audio-bars-played{color:var(--text);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
 .kite-audio-bars span{flex:1 1 0;min-width:1px;max-width:4px;height:10%;border-radius:1px;background:currentColor}
 @media (prefers-reduced-motion:reduce){.kite-audio-btn{transition:none}.kite-audio-btn:active{transform:none}}
