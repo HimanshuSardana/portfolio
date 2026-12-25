@@ -93,17 +93,14 @@ section{margin-top:3.2rem}
 .empty{color:var(--muted);padding:2rem 0}
 /* work experience */
 .exp-list{list-style:none;margin:0;padding:0;display:grid;gap:1.4rem}
-.exp-row{display:flex;align-items:flex-start;gap:.85rem}
-.exp-logo{flex:0 0 auto;width:28px;height:28px;margin-top:-.16rem;border-radius:7px;object-fit:contain}
+.exp-row{display:block}
+.exp-company{display:inline-flex;align-items:center;gap:.45rem;font-size:1rem;font-weight:500;line-height:1.5;color:var(--text);text-decoration:none}
+.exp-logo{flex:0 0 auto;width:20px;height:20px;border-radius:5px;object-fit:contain}
 .exp-logo.fixit{box-shadow:0 0 0 1px var(--border)}
-.exp-body{flex:1;min-width:0}
-.exp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.1rem 1rem}
-.exp-title{flex:1 1 auto;min-width:0;font-size:.95rem;font-weight:500;line-height:1.5;color:var(--text)}
-.exp-title a{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
-.exp-date{flex:0 0 auto;font-size:.82rem;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
-.exp-points{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:.22rem}
-.exp-points li{position:relative;padding-left:.85rem;font-size:.88rem;line-height:1.55;color:var(--muted)}
-.exp-points li::before{content:"";position:absolute;left:.05rem;top:.65em;width:3px;height:3px;border-radius:50%;background:var(--faint)}
+.exp-arrow{width:11px;height:11px;color:var(--faint);transition:color .15s var(--ease-out)}
+.exp-meta{margin:.05rem 0 0;font-size:.86rem;line-height:1.55;color:var(--muted)}
+.exp-meta time{font-variant-numeric:tabular-nums}
+.exp-desc{margin:.28rem 0 0;font-size:.88rem;line-height:1.6;color:var(--muted)}
 /* footer */
 footer{border-top:1px solid var(--border);margin:4rem 0 0;padding:1.2rem 0 3rem;font-size:.78rem;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 footer a{color:var(--muted);text-decoration:none}
@@ -122,7 +119,7 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 .section-link:hover{color:var(--text)}
 .note-row:hover h3{text-decoration-color:var(--text)}
 .work-row:hover .work-title{text-decoration-color:var(--text)}
-.exp-title a:hover{text-decoration-color:var(--text)}
+.exp-company:hover .exp-arrow{color:var(--text)}
 footer a:hover{color:var(--text)}
 }
 </style>
@@ -170,30 +167,22 @@ footer a:hover{color:var(--text)}
 </div>
 <ul class="exp-list">
 <li class="exp-row">
-<img class="exp-logo fixit" src="/icons/fixit.png" alt="" width="28" height="28" loading="lazy" />
-<div class="exp-body">
-<div class="exp-head">
-<div class="exp-title">Full-Stack &amp; GenAI Engineer Intern at <a href="https://fix-it.ai" target="_blank" rel="noreferrer">Fixit</a></div>
-<span class="exp-date"><time datetime="2026-06">Jun 2026</time> – <time datetime="2026-09">Sept 2026</time></span>
-</div>
-<ul class="exp-points">
-<li>Built a GenAI web design agent storing brand assets on AWS S3 with one-click subdomain publishing.</li>
-<li>Built a multi-provider Human Handoff system (Acefone, Exotel, Twilio) for real-time call bridging with REST API integration.</li>
-</ul>
-</div>
+<a class="exp-company" href="https://fix-it.ai" target="_blank" rel="noreferrer">
+<img class="exp-logo fixit" src="/icons/fixit.png" alt="" width="20" height="20" loading="lazy" />
+Fixit
+<svg class="exp-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+</a>
+<p class="exp-meta">Full-Stack &amp; GenAI Engineer Intern · <time datetime="2026-06">Jun 2026</time> to <time datetime="2026-09">Sept 2026</time></p>
+<p class="exp-desc">Built an AI design agent that keeps brand assets in S3 and lets you publish a site to its own subdomain with one click. Added call handoff so a live AI call can move to a real person on Acefone, Exotel, or Twilio.</p>
 </li>
 <li class="exp-row">
-<img class="exp-logo zylectra" src="/icons/zylectra.png" alt="" width="28" height="28" loading="lazy" />
-<div class="exp-body">
-<div class="exp-head">
-<div class="exp-title">Full-Stack Engineer Intern at <a href="https://zylectra.com" target="_blank" rel="noreferrer">Zylectra</a></div>
-<span class="exp-date"><time datetime="2025-10">Oct 2025</time> – <time datetime="2025-11">Nov 2025</time></span>
-</div>
-<ul class="exp-points">
-<li>Architected a production EV booking platform with real-time fleet management and route optimization.</li>
-<li>Developed Hono microservices for efficient REST API handling and service communication.</li>
-</ul>
-</div>
+<a class="exp-company" href="https://zylectra.com" target="_blank" rel="noreferrer">
+<img class="exp-logo zylectra" src="/icons/zylectra.png" alt="" width="20" height="20" loading="lazy" />
+Zylectra
+<svg class="exp-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+</a>
+<p class="exp-meta">Full-Stack Engineer Intern · <time datetime="2025-10">Oct 2025</time> to <time datetime="2025-11">Nov 2025</time></p>
+<p class="exp-desc">Worked on an EV booking platform with live fleet tracking and route planning. Wrote the backend services in Hono for the APIs and for services talking to each other.</p>
 </li>
 </ul>
 </section>
