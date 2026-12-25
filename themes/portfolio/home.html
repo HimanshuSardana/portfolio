@@ -3,6 +3,23 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" id="theme-color" content="#101010" />
+<script>
+(function(){
+  var t = null;
+  try { t = localStorage.getItem('kite-theme'); } catch(e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  var root = document.documentElement;
+  if (t === 'light') root.setAttribute('data-theme', 'light');
+  else root.removeAttribute('data-theme');
+  root.style.colorScheme = t;
+  var meta = document.getElementById('theme-color');
+  if (meta) meta.setAttribute('content', t === 'light' ? '#fafafa' : '#101010');
+})();
+</script>
 <meta name="description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="{{ .SiteTitle }}" />
@@ -18,27 +35,32 @@
 <meta name="twitter:image" content="https://himanshu.co/og.png" />
 <title>{{ .SiteTitle }}</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@latest/400.css" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@latest/500.css" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@latest/index.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@6.0.0/400.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@6.0.0/500.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@6.0.0/index.css" rel="stylesheet" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23111110'/%3E%3Cpath d='M15 17l7 7-7 7' fill='none' stroke='%23e5e5e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 31h8' stroke='%23e5e5e5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
 :root{
+  color-scheme:dark;
   --ease-out:cubic-bezier(.23,1,.32,1);
-  --bg:#101010;--surface:#171717;--text:#ededed;--body:#c9c9c9;--muted:#9c9c9c;--faint:#6b6b6b;
+  --bg:#101010;--surface:#171717;--text:#ededed;--body:#c9c9c9;--muted:#9c9c9c;--faint:#808080;
   --border:#262626;--code-bg:#161616;--selection:rgba(237,237,237,.16);
   --sans:"Manrope Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --mono:"Iosevka",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 [data-theme="light"]{
-  --bg:#fafafa;--surface:#fff;--text:#171717;--body:#3a3a3a;--muted:#565656;--faint:#9a9a9a;
+  color-scheme:light;
+  --bg:#fafafa;--surface:#fff;--text:#171717;--body:#3a3a3a;--muted:#565656;--faint:#737373;
   --border:#e6e6e6;--code-bg:#f2f2f2;--selection:rgba(0,0,0,.10);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scrollbar-gutter:stable}
-body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;transition:background .2s}
+body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
 ::selection{background:var(--selection)}
 :focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:4px}
+.skip-link{position:absolute;left:1rem;top:-4rem;z-index:200;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.5rem .85rem;font-size:.85rem;text-decoration:none;transition:top .15s var(--ease-out)}
+.skip-link:focus{top:.75rem}
+@media (prefers-reduced-motion:reduce){.skip-link{transition:none}}
 a{color:inherit}
 .work-title,.note-row h3,.intro a,.prose a,.resume-link{transition:text-decoration-color .15s var(--ease-out)}
 .page{max-width:720px;margin:0 auto;padding:0 1.25rem}
@@ -79,7 +101,7 @@ section{margin-top:3.2rem}
 /* scroll reveal: hero, section headings and rows fade and slide up as they
    enter the viewport. The hidden state is applied only once JS adds .io, so
    content stays visible without JavaScript. */
-.io .reveal{opacity:0;transform:translateY(8px);transition:opacity .35s var(--ease-out),transform .35s var(--ease-out)}
+.io .reveal{opacity:0;transform:translateY(8px);transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
 .io .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.io .reveal{opacity:1;transform:none;transition:none}}
 /* project rows: name and description on one line (truncated with an
@@ -87,8 +109,15 @@ section{margin-top:3.2rem}
 .work-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none}
 .work-row .meta{flex:0 0 auto;font-size:.86rem;color:var(--faint);white-space:nowrap;text-align:right}
 .work-body{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.work-title{font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+.work-title{display:inline;font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 .work-desc{font-size:.9rem;color:var(--muted);margin-left:.55rem}
+@media(max-width:600px){
+.work-row{flex-wrap:wrap;column-gap:.75rem;row-gap:.1rem;padding:.55rem 0}
+.work-row .meta{order:2}
+.work-body{order:1;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem;white-space:normal;overflow:visible;text-overflow:clip}
+.work-title{display:block}
+.work-desc{flex:1 1 100%;margin-left:0;line-height:1.5}
+}
 .empty{color:var(--muted);padding:2rem 0}
 /* work experience */
 .exp-list{list-style:none;margin:0;padding:0;display:grid;gap:1.4rem}
@@ -108,6 +137,12 @@ html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-tra
 html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
 @keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
 @media (prefers-reduced-motion:reduce){html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
+@media (pointer:coarse){
+.topbar{padding-top:.25rem;padding-bottom:.25rem}
+.nav-links{gap:.1rem}
+.nav-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem}
+.icon-btn{min-width:44px;min-height:44px;padding:0;justify-content:center}
+}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
 .icon-btn:hover{color:var(--text)}
@@ -124,16 +159,18 @@ footer a:hover{color:var(--text)}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="topbar">
-<nav class="nav-links">
+<nav class="nav-links" aria-label="Primary">
 <a href="#work">Work</a>
 <a href="#writing">Writing</a>
 <a href="https://github.com/HimanshuSardana" target="_blank" rel="noreferrer">GitHub</a>
 </nav>
-<button class="icon-btn" id="theme-toggle" aria-label="Toggle theme"><svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<button class="icon-btn" id="theme-toggle" aria-label="Switch to light theme"><svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
 </div>
 
 <div class="page">
+<main id="main">
 <h1 class="blog-title">{{ .SiteTitle }}</h1>
 <p class="intro">I build fast tools with <strong class="lang"><span class="lang-icon go" aria-hidden="true"><img src="/icons/go.png" alt="" width="16" height="16" /></span><a href="https://go.dev/" target="_blank" rel="noreferrer">Go</a></strong>, <strong class="lang"><span class="lang-icon py" aria-hidden="true"><img src="/icons/python.png" alt="" width="16" height="16" /></span><a href="https://www.python.org/" target="_blank" rel="noreferrer">Python</a></strong> &amp; <strong class="lang"><span class="lang-icon ts" aria-hidden="true"><img src="/icons/typescript.svg" alt="" width="16" height="16" /></span><a href="https://www.typescriptlang.org/" target="_blank" rel="noreferrer">TypeScript</a></strong>: TUIs, static site generators, devtools and systems projects. This site is built with <a href="https://github.com/HimanshuSardana/kite">kite</a>, my own static site generator.</p>
 
@@ -144,25 +181,25 @@ footer a:hover{color:var(--text)}
 
 <section id="work">
 <div class="section-head">
-<span class="section-label">Selected work</span>
+<h2 class="section-label">Selected work</h2>
 <a class="section-link" href="https://github.com/HimanshuSardana?tab=repositories" target="_blank" rel="noreferrer">more on GitHub<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></a>
 </div>
 <ul class="post-list">
-<li><a class="work-row" href="/kite/"><span class="work-body"><span class="work-title">kite</span><span class="work-desc">A minimal, blazingly fast static site generator. Powers this site.</span></span><span class="meta">ssg · Go</span></a></li>
-<li><a class="work-row" href="/apollo/"><span class="work-body"><span class="work-title">apollo</span><span class="work-desc">A terminal-first AI coding assistant. Live at apollo.himanshu.co.</span></span><span class="meta">ai · Go</span></a></li>
-<li><a class="work-row" href="/camus/"><span class="work-body"><span class="work-title">camus</span><span class="work-desc">A minimal Apache Kafka clone: partitions, append-only logs and consumer groups.</span></span><span class="meta">kafka · Go</span></a></li>
-<li><a class="work-row" href="/manga-tui/"><span class="work-body"><span class="work-title">manga-tui</span><span class="work-desc">A TUI manga reader with search, library, offline cache and image-protocol support.</span></span><span class="meta">tui · Go</span></a></li>
-<li><a class="work-row" href="/vectra/"><span class="work-body"><span class="work-title">vectra</span><span class="work-desc">A TUI wrapper over ChromaDB for local vector search and RAG experiments.</span></span><span class="meta">rag · Python</span></a></li>
-<li><a class="work-row" href="/flashkv/"><span class="work-body"><span class="work-title">flashkv</span><span class="work-desc">A fast persistent key-value store written from scratch.</span></span><span class="meta">kv · Go</span></a></li>
-<li><a class="work-row" href="https://github.com/himanshusardana/sift" target="_blank" rel="noreferrer"><span class="work-body"><span class="work-title">sift</span><span class="work-desc">Terminal RSS reader and page reader in C++ with sqlite and inline images.</span></span><span class="meta">tui · C++</span></a></li>
-<li><a class="work-row" href="/cpos/"><span class="work-body"><span class="work-title">cpos</span><span class="work-desc">Capture Codeforces &amp; CSES problems, run tests and submit from VS Code or the terminal.</span></span><span class="meta">cp · TypeScript</span></a></li>
-<li><a class="work-row" href="/bonsai/"><span class="work-body"><span class="work-title">bonsai</span><span class="work-desc">A minimal Git frontend served through a Go static site generator.</span></span><span class="meta">git · Go</span></a></li>
+<li><a class="work-row" href="/kite/"><div class="work-body"><h3 class="work-title">kite</h3><span class="work-desc">A minimal, blazingly fast static site generator. Powers this site.</span></div><span class="meta">ssg · Go</span></a></li>
+<li><a class="work-row" href="/apollo/"><div class="work-body"><h3 class="work-title">apollo</h3><span class="work-desc">A terminal-first AI coding assistant. Live at apollo.himanshu.co.</span></div><span class="meta">ai · Go</span></a></li>
+<li><a class="work-row" href="/camus/"><div class="work-body"><h3 class="work-title">camus</h3><span class="work-desc">A minimal Apache Kafka clone: partitions, append-only logs and consumer groups.</span></div><span class="meta">kafka · Go</span></a></li>
+<li><a class="work-row" href="/manga-tui/"><div class="work-body"><h3 class="work-title">manga-tui</h3><span class="work-desc">A TUI manga reader with search, library, offline cache and image-protocol support.</span></div><span class="meta">tui · Go</span></a></li>
+<li><a class="work-row" href="/vectra/"><div class="work-body"><h3 class="work-title">vectra</h3><span class="work-desc">A TUI wrapper over ChromaDB for local vector search and RAG experiments.</span></div><span class="meta">rag · Python</span></a></li>
+<li><a class="work-row" href="/flashkv/"><div class="work-body"><h3 class="work-title">flashkv</h3><span class="work-desc">A fast persistent key-value store written from scratch.</span></div><span class="meta">kv · Go</span></a></li>
+<li><a class="work-row" href="https://github.com/himanshusardana/sift" target="_blank" rel="noreferrer"><div class="work-body"><h3 class="work-title">sift</h3><span class="work-desc">Terminal RSS reader and page reader in C++ with sqlite and inline images.</span></div><span class="meta">tui · C++</span></a></li>
+<li><a class="work-row" href="/cpos/"><div class="work-body"><h3 class="work-title">cpos</h3><span class="work-desc">Capture Codeforces &amp; CSES problems, run tests and submit from VS Code or the terminal.</span></div><span class="meta">cp · TypeScript</span></a></li>
+<li><a class="work-row" href="/bonsai/"><div class="work-body"><h3 class="work-title">bonsai</h3><span class="work-desc">A minimal Git frontend served through a Go static site generator.</span></div><span class="meta">git · Go</span></a></li>
 </ul>
 </section>
 
 <section id="experience">
 <div class="section-head">
-<span class="section-label">Work Experience</span>
+<h2 class="section-label">Work Experience</h2>
 </div>
 <ul class="exp-list">
 <li class="exp-row">
@@ -188,7 +225,7 @@ Zylectra
 
 <section id="writing">
 <div class="section-head">
-<span class="section-label">Writing</span>
+<h2 class="section-label">Writing</h2>
 <a class="section-link" href="/feed.xml">RSS<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></a>
 </div>
 {{ if .Posts }}
@@ -206,6 +243,7 @@ Zylectra
 <p class="empty">No posts yet. Add a Markdown file to <code>content/</code>.</p>
 {{ end }}
 </section>
+</main>
 
 <footer>
 <span>© {{ .Year }}{{ if .AuthorName }} {{ .AuthorName }}{{ end }}</span>
@@ -216,13 +254,13 @@ Zylectra
 <script>
 (function(){
   var btn = document.getElementById('theme-toggle');
-  var saved = null;
-  try { saved = localStorage.getItem('kite-theme'); } catch(e) {}
-  if (saved) { document.documentElement.setAttribute('data-theme', saved); }
   function sync(){
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     document.getElementById('icon-sun').style.display = light ? 'none' : 'block';
     document.getElementById('icon-moon').style.display = light ? 'block' : 'none';
+    btn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    var meta = document.getElementById('theme-color');
+    if (meta) meta.setAttribute('content', light ? '#fafafa' : '#101010');
   }
   sync();
   btn.addEventListener('click', function(e){
@@ -230,6 +268,7 @@ Zylectra
     function flip(){
       if (next === 'dark') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', next);
+      document.documentElement.style.colorScheme = next;
       try { localStorage.setItem('kite-theme', next); } catch(e) {}
       sync();
     }
