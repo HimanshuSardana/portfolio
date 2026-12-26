@@ -17,6 +17,16 @@
 <meta name="twitter:description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
 <meta name="twitter:image" content="https://himanshu.co/og.png" />
 <title>{{ .SiteTitle }}</title>
+<script>
+(function(){
+  var t = null;
+  try { t = localStorage.getItem('kite-theme'); } catch(e) {}
+  var root = document.documentElement;
+  if (t === 'light') root.setAttribute('data-theme', 'light');
+  else root.removeAttribute('data-theme');
+  root.style.colorScheme = t === 'light' ? 'light' : 'dark';
+})();
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@latest/400.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@latest/500.css" rel="stylesheet" />
@@ -177,7 +187,8 @@ footer a:hover{color:var(--text)}
   var btn = document.getElementById('theme-toggle');
   var saved = null;
   try { saved = localStorage.getItem('kite-theme'); } catch(e) {}
-  if (saved) { document.documentElement.setAttribute('data-theme', saved); }
+  if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else if (saved === 'dark') document.documentElement.removeAttribute('data-theme');
   function sync(){
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     document.getElementById('icon-sun').style.display = light ? 'none' : 'block';
@@ -188,7 +199,8 @@ footer a:hover{color:var(--text)}
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     function flip(){
       if (next === 'dark') document.documentElement.removeAttribute('data-theme');
-      else document.documentElement.setAttribute('data-theme', next);
+      else document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.style.colorScheme = next;
       try { localStorage.setItem('kite-theme', next); } catch(e) {}
       sync();
     }
