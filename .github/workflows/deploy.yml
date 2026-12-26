@@ -68,10 +68,10 @@ jobs:
             IosevkaNerdFont-Regular.ttf IosevkaNerdFont-Bold.ttf
           rm -f "$RUNNER_TEMP/iosevka.tar.xz"
 
-      # Pinned to the kite merge that exposes post date/tags and Typst OG cards;
-      # move back to @latest once a kite release contains them.
+      # Pinned to the commit that adds Typst OG cards; move back to @latest
+      # once a kite release contains it.
       - name: Install kite
-        run: go install github.com/HimanshuSardana/kite@3f1df515335dcd717fb1540adb492e0eb4ffa278
+        run: go install github.com/HimanshuSardana/kite@346f7018be88b01f2de47b7c5cd1ba8cd743e719
 
       - name: Build site
         env:
