@@ -119,19 +119,6 @@ section{margin-top:3.2rem}
 .work-desc{flex:1 1 100%;margin-left:0;line-height:1.5}
 }
 .empty{color:var(--muted);padding:2rem 0}
-/* work experience */
-.exp-list{list-style:none;margin:0;padding:0;display:grid;gap:1.4rem}
-.exp-row{display:flex;align-items:flex-start;gap:.85rem}
-.exp-logo{flex:0 0 auto;width:28px;height:28px;margin-top:-.16rem;border-radius:7px;object-fit:contain}
-.exp-logo.fixit{box-shadow:0 0 0 1px var(--border)}
-.exp-body{flex:1;min-width:0}
-.exp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.1rem 1rem}
-.exp-title{flex:1 1 auto;min-width:0;font-size:.95rem;font-weight:500;line-height:1.5;color:var(--text)}
-.exp-title a{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
-.exp-date{flex:0 0 auto;font-size:.82rem;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
-.exp-points{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:.22rem}
-.exp-points li{position:relative;padding-left:.85rem;font-size:.88rem;line-height:1.55;color:var(--muted)}
-.exp-points li::before{content:"";position:absolute;left:.05rem;top:.65em;width:3px;height:3px;border-radius:50%;background:var(--faint)}
 /* footer */
 footer{border-top:1px solid var(--border);margin:4rem 0 0;padding:1.2rem 0 3rem;font-size:.78rem;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 footer a{color:var(--muted);text-decoration:none}
@@ -156,7 +143,6 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 .section-link:hover{color:var(--text)}
 .note-row:hover h3{text-decoration-color:var(--text)}
 .work-row:hover .work-title{text-decoration-color:var(--text)}
-.exp-title a:hover{text-decoration-color:var(--text)}
 footer a:hover{color:var(--text)}
 }
 </style>
@@ -197,40 +183,6 @@ footer a:hover{color:var(--text)}
 <li><a class="work-row" href="https://github.com/himanshusardana/sift" target="_blank" rel="noreferrer"><div class="work-body"><h3 class="work-title">sift</h3><span class="work-desc">Terminal RSS reader and page reader in C++ with sqlite and inline images.</span></div><span class="meta">tui · C++</span></a></li>
 <li><a class="work-row" href="/cpos/"><div class="work-body"><h3 class="work-title">cpos</h3><span class="work-desc">Capture Codeforces &amp; CSES problems, run tests and submit from VS Code or the terminal.</span></div><span class="meta">cp · TypeScript</span></a></li>
 <li><a class="work-row" href="/bonsai/"><div class="work-body"><h3 class="work-title">bonsai</h3><span class="work-desc">A minimal Git frontend served through a Go static site generator.</span></div><span class="meta">git · Go</span></a></li>
-</ul>
-</section>
-
-<section id="experience">
-<div class="section-head">
-<h2 class="section-label">Work Experience</h2>
-</div>
-<ul class="exp-list">
-<li class="exp-row">
-<img class="exp-logo fixit" src="/icons/fixit.png" alt="" width="28" height="28" loading="lazy" />
-<div class="exp-body">
-<div class="exp-head">
-<div class="exp-title">Full-Stack &amp; GenAI Engineer Intern at <a href="https://fix-it.ai" target="_blank" rel="noreferrer">Fixit</a></div>
-<span class="exp-date"><time datetime="2026-06">Jun 2026</time> – <time datetime="2026-09">Sept 2026</time></span>
-</div>
-<ul class="exp-points">
-<li>Built a GenAI web design agent storing brand assets on AWS S3 with one-click subdomain publishing.</li>
-<li>Built a multi-provider Human Handoff system (Acefone, Exotel, Twilio) for real-time call bridging with REST API integration.</li>
-</ul>
-</div>
-</li>
-<li class="exp-row">
-<img class="exp-logo zylectra" src="/icons/zylectra.png" alt="" width="28" height="28" loading="lazy" />
-<div class="exp-body">
-<div class="exp-head">
-<div class="exp-title">Full-Stack Engineer Intern at <a href="https://zylectra.com" target="_blank" rel="noreferrer">Zylectra</a></div>
-<span class="exp-date"><time datetime="2025-10">Oct 2025</time> – <time datetime="2025-11">Nov 2025</time></span>
-</div>
-<ul class="exp-points">
-<li>Architected a production EV booking platform with real-time fleet management and route optimization.</li>
-<li>Developed Hono microservices for efficient REST API handling and service communication.</li>
-</ul>
-</div>
-</li>
 </ul>
 </section>
 
@@ -324,7 +276,7 @@ footer a:hover{color:var(--text)}
 (function(){
   if (!('IntersectionObserver' in window)) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var items = Array.prototype.slice.call(document.querySelectorAll('.blog-title, .intro, .actions, .section-head, .work-row, .exp-row, .note-row'));
+  var items = Array.prototype.slice.call(document.querySelectorAll('.blog-title, .intro, .actions, .section-head, .work-row, .note-row'));
   if (!items.length) return;
   document.documentElement.classList.add('io');
   // stagger by position within each parent (list rows, then singles)
