@@ -3,6 +3,7 @@ title: Retrieval that holds up
 date: 2026-12-24
 tags: []
 topics: [Agentic Memory]
+home: false
 ---
 
 Saving everything is easy; retrieving the right thing is the hard part. A

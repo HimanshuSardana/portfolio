@@ -3,6 +3,7 @@ title: Between sessions
 date: 2026-12-27
 tags: []
 topics: [Agentic Memory]
+home: false
 ---
 
 An agent that forgets everything when a session ends can't build up a working
