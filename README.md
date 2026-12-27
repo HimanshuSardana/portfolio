@@ -18,10 +18,10 @@ kite build          # render into output/
 ```
 config.yaml                  site title, author, theme
 content/*.md                 one file per blog post
-fieldnotes/                  a kite page: index.html + content/*.md notes
-fieldnotes/index.html        page template listing its posts
-fieldnotes/content/*.md      notes rendered under /fieldnotes/<slug>/
-                             (frontmatter topics: create /fieldnotes/topic/<slug>/)
+deepdives/                   a kite page: index.html + content/*.md notes
+deepdives/index.html         page template listing its posts
+deepdives/content/*.md       notes rendered under /deepdives/<slug>/
+                             (frontmatter topics: create /deepdives/topic/<slug>/)
 og.typ                       Typst template for post social cards
 site-og.typ                  Typst template for the homepage social card
 static/og.png                rendered homepage social card (1200x630)

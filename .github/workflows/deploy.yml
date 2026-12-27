@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "content/**"
-      - "fieldnotes/**"
+      - "deepdives/**"
       - "themes/**"
       - "static/**"
       - "config.yaml"
@@ -82,7 +82,7 @@ jobs:
           set -euo pipefail
           "$(go env GOPATH)/bin/kite" build
 
-          posts=$(find content fieldnotes -name '*.md' | wc -l)
+          posts=$(find content deepdives -name '*.md' | wc -l)
           cards=$(find output -mindepth 2 -name og.png | wc -l)
           if [ "$cards" -ne "$posts" ]; then
             echo "expected $posts og.png cards, found $cards" >&2

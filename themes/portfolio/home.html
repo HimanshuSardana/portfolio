@@ -168,7 +168,7 @@ footer a:hover{color:var(--text)}
 <nav class="nav-links">
 <a href="#work">Work</a>
 <a href="#writing">Writing</a>
-<a href="/fieldnotes/">Fieldnotes</a>
+<a href="/deepdives/">Deepdives</a>
 <a href="https://github.com/HimanshuSardana" target="_blank" rel="noreferrer">GitHub</a>
 </nav>
 <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme"><svg class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sun-rays"><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.9 19.1l1.4-1.4"/><path d="M17.7 6.3l1.4-1.4"/></g><path class="core" d="M16 12 C16 13.06 15.58 14.08 14.83 14.83 C14.08 15.58 13.06 16 12 16 C10.94 16 9.92 15.58 9.17 14.83 C8.42 14.08 8 13.06 8 12 C8 10.94 8.42 9.92 9.17 9.17 C9.92 8.42 10.94 8 12 8 C13.06 8 14.08 8.42 14.83 9.17 C15.58 9.92 16 10.94 16 12 Z"/></svg></button>
@@ -245,6 +245,7 @@ footer a:hover{color:var(--text)}
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var canPopover = !reduced && typeof document.createElement('div').showPopover === 'function';
     var iconPop = null;
+    var iconRaf = 0;
     function flip(){
       if (icon && document.documentElement.dataset.vt === 'theme') icon.dataset.hold = canPopover ? 'none' : holdState;
       if (next === 'dark') document.documentElement.removeAttribute('data-theme');
@@ -273,22 +274,40 @@ footer a:hover{color:var(--text)}
       clone.getBoundingClientRect();
       var newColor = getComputedStyle(btn).color;
       var strokes = clone.querySelectorAll('.core, .sun-rays path');
-      Array.prototype.forEach.call(strokes, function(el){
-        if (el.animate) {
-          el.animate([{ stroke: oldColor }, { stroke: newColor }], {
-            duration: 450,
-            easing: 'cubic-bezier(.23,1,.32,1)',
-            fill: 'both'
-          });
-        } else {
-          el.style.stroke = newColor;
+      var from = (oldColor.match(/[\d.]+/g) || []).map(Number);
+      var to = (newColor.match(/[\d.]+/g) || []).map(Number);
+      function ease(t){
+        var s = t;
+        for (var i = 0; i < 5; i++) {
+          var x = 3*(1-s)*(1-s)*s*0.23 + 3*(1-s)*s*s*0.32 + s*s*s;
+          var dx = 3*(1-s)*(1-s)*0.23 + 6*(1-s)*s*(0.32-0.23) + 3*s*s*(1-0.32);
+          if (Math.abs(x - t) < 0.0001 || Math.abs(dx) < 0.000001) break;
+          s -= (x - t) / dx;
         }
-      });
+        return 3*(1-s)*(1-s)*s + 3*(1-s)*s*s + s*s*s;
+      }
+      var start = performance.now();
+      function paintColor(now){
+        var t = Math.min(1, (now - start) / 450);
+        var e = ease(t);
+        var color = newColor;
+        if (from.length >= 3 && to.length >= 3) {
+          var r = Math.round(from[0] + (to[0] - from[0]) * e);
+          var g = Math.round(from[1] + (to[1] - from[1]) * e);
+          var b = Math.round(from[2] + (to[2] - from[2]) * e);
+          color = 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+        Array.prototype.forEach.call(strokes, function(el){ el.style.stroke = color; });
+        clone.style.color = color;
+        if (t < 1) iconRaf = requestAnimationFrame(paintColor);
+      }
+      iconRaf = requestAnimationFrame(paintColor);
       clone.dataset.hold = nextHold;
       iconPop = pop;
     }
     function cleanup(){
       var hadPop = !!iconPop;
+      if (iconRaf) { cancelAnimationFrame(iconRaf); iconRaf = 0; }
       if (iconPop) { try { iconPop.remove(); } catch(err) {} iconPop = null; }
       if (icon) {
         if (hadPop) icon.classList.add('no-morph');
