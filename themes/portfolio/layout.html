@@ -46,7 +46,6 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .nav-links{display:flex;align-items:center;gap:1.1rem}
 .nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
 .nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms var(--ease-out)}
-.nav-links a.current::after{transform:scaleX(1)}
 .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
 .icon-btn:active{transform:scale(.97)}
 .icon-btn svg{display:block;transition:transform 200ms var(--ease-out)}
@@ -188,7 +187,7 @@ figure.tikz:not(.tikz-loading) .tikz-placeholder,figure.tikz.tikz-failed .tikz-s
 html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180deg)}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
-.nav-links a:hover::after,.nav-links a:focus-visible::after{transform:scaleX(1)}
+.nav-links a:not(.current):hover::after,.nav-links a:not(.current):focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
 .icon-btn:hover svg{transform:rotate(12deg)}
 .prose a:hover{text-decoration-color:var(--text)}
