@@ -177,7 +177,7 @@ html[data-vt="theme"] .topbar,html[data-vt="theme"] .blog-title,html[data-vt="th
 }
 /* theme reveal: the incoming theme expands as a circle from the toggle */
 html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .28s cubic-bezier(.23,1,.32,1) forwards}
+html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
 @keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 /* tikz diagrams (rendered client-side by TikZJax) */
@@ -234,7 +234,7 @@ footer a:hover{color:var(--text)}
 
 <div class="wrap">
 <main class="prose">
-<a class="back" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>All writing</a>
+{{ if .Page }}<a class="back" href="/{{ .Page }}/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>{{ .PageTitle }}</a>{{ else }}<a class="back" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>All writing</a>{{ end }}
 <h1>{{ .Title }}</h1>
 {{ if .ReadingTime }}<p class="post-meta">{{ .ReadingTime }} min read</p>{{ end }}
 {{ .Content }}

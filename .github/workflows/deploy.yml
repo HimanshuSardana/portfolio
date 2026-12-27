@@ -69,11 +69,11 @@ jobs:
             IosevkaNerdFont-Regular.ttf IosevkaNerdFont-Bold.ttf
           rm -f "$RUNNER_TEMP/iosevka.tar.xz"
 
-      # Pinned to the kite merge that adds the home frontmatter flag (on top of
-      # page topics, site pages, post fields and Typst OG cards); move back to
-      # @latest once a kite release contains them.
+      # Pinned to the kite merge that exposes Page/PageTitle on page posts (on
+      # top of home flags, page topics, site pages, post fields and OGs); move
+      # back to @latest once a kite release contains them.
       - name: Install kite
-        run: go install github.com/HimanshuSardana/kite@4fe628fcd27fe554b786f4621535fa2bf20e7f5b
+        run: go install github.com/HimanshuSardana/kite@321569a0d92093804cb9b6603d86e52e604b018a
 
       - name: Build site
         env:
