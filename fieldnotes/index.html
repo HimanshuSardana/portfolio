@@ -91,18 +91,6 @@ footer a:hover{color:var(--text)}
 <h1>{{ .Topic }}</h1>
 <p>Fieldnotes filed under {{ .Topic }}, newest first.</p>
 </header>
-{{ else }}
-<header class="page-head">
-<h1>{{ .Title }}</h1>
-<p>Short notes, half-formed ideas and things I learn while building.</p>
-</header>
-{{ if .Topics }}
-<nav class="topics" aria-label="Topics">
-{{ range .Topics }}<a class="topic-link" href="/{{ $.Name }}/topic/{{ .Slug }}/">{{ .Name }}</a>{{ end }}
-</nav>
-{{ end }}
-{{ end }}
-
 {{ if .Posts }}
 <ul class="post-list">
 {{ range $p := .Posts }}
@@ -114,6 +102,19 @@ footer a:hover{color:var(--text)}
 </ul>
 {{ else }}
 <p class="empty">No notes yet.</p>
+{{ end }}
+{{ else }}
+<header class="page-head">
+<h1>{{ .Title }}</h1>
+<p>Short notes, half-formed ideas and things I learn while building.</p>
+</header>
+{{ if .Topics }}
+<nav class="topics" aria-label="Topics">
+{{ range .Topics }}<a class="topic-link" href="/{{ $.Name }}/topic/{{ .Slug }}/">{{ .Name }}</a>{{ end }}
+</nav>
+{{ else }}
+<p class="empty">No topics yet.</p>
+{{ end }}
 {{ end }}
 
 <footer>
