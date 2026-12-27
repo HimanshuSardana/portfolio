@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="view-transition" content="same-origin" />
 <meta name="description" content="{{ .SiteTitle }}{{ if .AuthorBio }}. {{ .AuthorBio }}{{ end }}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="{{ .SiteTitle }}" />
@@ -55,10 +56,12 @@ a{color:inherit}
 /* top bar */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:1.4rem;padding:1rem 1.25rem;max-width:720px;margin:0 auto;font-size:.85rem;line-height:1.4;color:var(--muted)}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
-.nav-links a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms var(--ease-out)}
+.nav-links a.current::after{transform:scaleX(1)}
 .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
 .icon-btn:active{transform:scale(.97)}
-.icon-btn svg{display:block}
+.icon-btn svg{display:block;transition:transform 200ms var(--ease-out)}
 /* intro */
 .blog-title{font-family:var(--sans);font-weight:600;font-size:1.9rem;letter-spacing:-.02em;color:var(--text);margin:3rem 0 1rem}
 .intro{max-width:40rem;color:var(--body)}
@@ -75,11 +78,11 @@ section{margin-top:3.2rem}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
 .section-label{font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .section-link{font-size:.78rem;color:var(--muted);text-decoration:none;white-space:nowrap}
-.section-link svg{width:12px;height:12px;vertical-align:-1px;margin-left:.1rem}
+.section-link svg{width:12px;height:12px;vertical-align:-1px;margin-left:.1rem;transition:transform 180ms var(--ease-out)}
 /* list rows - YYYY · MM dateline plus underlined title, no rules */
 .post-list{list-style:none;margin:0;padding:0}
 .post-list li{margin:0}
-.note-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none}
+.note-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none;transition:transform 180ms var(--ease-out)}
 .note-row .date{flex:0 0 auto;font-size:.86rem;color:var(--faint);white-space:nowrap;text-align:right}
 .note-row h3{flex:1;min-width:0;font-family:var(--sans);font-weight:400;font-size:.95rem;line-height:1.5;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 /* scroll reveal: hero, section headings and rows fade and slide up as they
@@ -90,7 +93,7 @@ section{margin-top:3.2rem}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.io .reveal{opacity:1;transform:none;transition:none}}
 /* project rows: name and description on one line (truncated with an
    ellipsis when it overflows), tags pushed to the right edge */
-.work-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none}
+.work-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none;transition:transform 180ms var(--ease-out)}
 .work-row .meta{flex:0 0 auto;font-size:.86rem;color:var(--faint);white-space:nowrap;text-align:right}
 .work-body{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .work-title{font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
@@ -98,7 +101,23 @@ section{margin-top:3.2rem}
 .empty{color:var(--muted);padding:2rem 0}
 /* footer */
 footer{border-top:1px solid var(--border);margin:4rem 0 0;padding:1.2rem 0 3rem;font-size:.78rem;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-footer a{color:var(--muted);text-decoration:none}
+footer a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+/* cross-document page transitions + shared elements */
+@view-transition{navigation:auto}
+.topbar{view-transition-name:topbar}
+.blog-title,.prose h1,.page-head h1{view-transition-name:page-title}
+footer{view-transition-name:site-footer}
+::view-transition-old(root){animation:vt-page-out .16s var(--ease-out) both}
+::view-transition-new(root){animation:vt-page-in .26s var(--ease-out) both}
+@keyframes vt-page-out{to{opacity:0}}
+@keyframes vt-page-in{from{opacity:0}}
+::view-transition-group(topbar),::view-transition-group(page-title),::view-transition-group(site-footer){animation-duration:.28s;animation-timing-function:var(--ease-out)}
+/* keep the theme-toggle circle reveal covering the whole page */
+html[data-vt="theme"] .topbar,html[data-vt="theme"] .blog-title,html[data-vt="theme"] .prose h1,html[data-vt="theme"] .page-head h1,html[data-vt="theme"] footer{view-transition-name:none}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root),::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  .nav-links a::after,.icon-btn svg,.note-row,.work-row,.btn,.section-link svg,.back svg{transition:none!important}
+}
 /* theme reveal: the incoming theme expands as a circle from the toggle */
 html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
@@ -106,12 +125,17 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 @media (prefers-reduced-motion:reduce){html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after,.nav-links a:focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
+.icon-btn:hover svg{transform:rotate(12deg)}
 .intro a:hover{text-decoration-color:var(--text)}
-.btn:hover{border-color:var(--muted);background:var(--surface)}
+.btn:hover{border-color:var(--muted);background:var(--surface);transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
 .btn-solid:hover{background:var(--body);border-color:var(--body);color:var(--bg)}
 .resume-link:hover{color:var(--text);text-decoration-color:var(--text)}
 .section-link:hover{color:var(--text)}
+.section-link:hover svg{transform:translateX(3px)}
+.note-row:hover,.work-row:hover{transform:translateX(3px)}
 .note-row:hover h3{text-decoration-color:var(--text)}
 .work-row:hover .work-title{text-decoration-color:var(--text)}
 footer a:hover{color:var(--text)}

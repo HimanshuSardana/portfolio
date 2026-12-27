@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="view-transition" content="same-origin" />
 <meta name="description" content="{{ .Title }}{{ if .SiteTitle }}. {{ .SiteTitle }}{{ end }}" />
 <title>{{ .Title }}{{ if .SiteTitle }}. {{ .SiteTitle }}{{ end }}</title>
 <script>
@@ -43,10 +44,12 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 /* top bar */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:1.4rem;padding:1rem 1.25rem;font-size:.85rem;line-height:1.4;max-width:720px;margin:0 auto}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
-.nav-links a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms var(--ease-out)}
+.nav-links a.current::after{transform:scaleX(1)}
 .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
 .icon-btn:active{transform:scale(.97)}
-.icon-btn svg{display:block}
+.icon-btn svg{display:block;transition:transform 200ms var(--ease-out)}
 /* article */
 .prose{padding:2.4rem 0}
 .prose h1{color:var(--text);font-family:var(--sans);font-weight:600;font-size:2rem;line-height:1.2;letter-spacing:-.02em;margin:.5rem 0 1.4rem}
@@ -107,8 +110,8 @@ body{overflow-x:clip;background:var(--bg);color:var(--body);font-family:var(--sa
 .kite-audio-bars span{flex:1 1 0;min-width:1px;max-width:4px;height:10%;border-radius:1px;background:currentColor}
 @media (prefers-reduced-motion:reduce){.kite-audio-btn,.kite-audio-icon path,.kite-audio-wave.seek-animate .kite-audio-bars-played{transition:none}.kite-audio-btn:active{transform:none}}
 .prose h1,.prose h2,.prose h3{scroll-margin-top:1.25rem}
-.back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem}
-.back svg{width:14px;height:14px}
+.back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-bottom:.4rem;transition:color .15s var(--ease-out),text-decoration-color .15s var(--ease-out)}
+.back svg{width:14px;height:14px;transition:transform 180ms var(--ease-out)}
 /* syntax highlighting (prism) - greyscale */
 code[class*=language-]{font-family:var(--mono)}
 .token.comment,.token.prolog,.token.cdata{color:var(--faint);font-style:italic}
@@ -151,7 +154,23 @@ code[class*=language-]{font-family:var(--mono)}
 /* footer */
 footer{border-top:1px solid var(--border);margin-top:3rem;padding:1.5rem 0 2.5rem;font-size:.78rem;color:var(--faint)}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-footer a{color:var(--muted);text-decoration:none}
+footer a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+/* cross-document page transitions + shared elements */
+@view-transition{navigation:auto}
+.topbar{view-transition-name:topbar}
+.blog-title,.prose h1,.page-head h1{view-transition-name:page-title}
+footer{view-transition-name:site-footer}
+::view-transition-old(root){animation:vt-page-out .16s var(--ease-out) both}
+::view-transition-new(root){animation:vt-page-in .26s var(--ease-out) both}
+@keyframes vt-page-out{to{opacity:0}}
+@keyframes vt-page-in{from{opacity:0}}
+::view-transition-group(topbar),::view-transition-group(page-title),::view-transition-group(site-footer){animation-duration:.28s;animation-timing-function:var(--ease-out)}
+/* keep the theme-toggle circle reveal covering the whole page */
+html[data-vt="theme"] .topbar,html[data-vt="theme"] .blog-title,html[data-vt="theme"] .prose h1,html[data-vt="theme"] .page-head h1,html[data-vt="theme"] footer{view-transition-name:none}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root),::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  .nav-links a::after,.icon-btn svg,.note-row,.work-row,.btn,.section-link svg,.back svg{transition:none!important}
+}
 /* theme reveal: the incoming theme expands as a circle from the toggle */
 html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
@@ -169,9 +188,12 @@ figure.tikz:not(.tikz-loading) .tikz-placeholder,figure.tikz.tikz-failed .tikz-s
 html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180deg)}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after,.nav-links a:focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
+.icon-btn:hover svg{transform:rotate(12deg)}
 .prose a:hover{text-decoration-color:var(--text)}
 .back:hover{color:var(--text)}
+.back:hover svg{transform:translateX(-3px)}
 .toc a:hover{color:var(--text)}
 .island-head:hover .island-chev{color:var(--text)}
 .island-menu a:hover{background:var(--border);color:var(--text)}

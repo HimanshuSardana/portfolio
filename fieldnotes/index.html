@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="view-transition" content="same-origin" />
 <meta name="description" content="Fieldnotes — short notes from Himanshu Sardana." />
 <title>{{ if .Topic }}{{ .Topic }} — {{ .Title }}{{ else }}{{ .Title }}{{ end }}. {{ .SiteTitle }}</title>
 <script>
@@ -42,11 +43,13 @@ a{color:inherit}
 /* top bar */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:1.4rem;padding:1rem 1.25rem;max-width:720px;margin:0 auto;font-size:.85rem;line-height:1.4;color:var(--muted)}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
-.nav-links a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms var(--ease-out)}
+.nav-links a.current::after{transform:scaleX(1)}
 .nav-links a.current{color:var(--text)}
 .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
 .icon-btn:active{transform:scale(.97)}
-.icon-btn svg{display:block}
+.icon-btn svg{display:block;transition:transform 200ms var(--ease-out)}
 /* header + list */
 .page-head{padding:3rem 0 1.5rem}
 .back + .page-head{padding-top:.6rem}
@@ -54,22 +57,46 @@ a{color:inherit}
 .page-head p{color:var(--body);max-width:40rem}
 .post-list{list-style:none;margin:0;padding:0}
 .post-list li{margin:0}
-.note-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none}
+.note-row{display:flex;align-items:baseline;gap:1.1rem;padding:.42rem 0;text-decoration:none;transition:transform 180ms var(--ease-out)}
 .note-row .date{flex:0 0 auto;font-size:.86rem;color:var(--faint);white-space:nowrap;text-align:right}
 .note-row h3{flex:1;min-width:0;font-family:var(--sans);font-weight:400;font-size:.95rem;line-height:1.5;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
 .empty{color:var(--muted);padding:2rem 0}
 .back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;margin-top:2.4rem;transition:text-decoration-color .15s var(--ease-out)}
-.back svg{width:14px;height:14px}
+.back svg{width:14px;height:14px;transition:transform 180ms var(--ease-out)}
 .topics{display:flex;flex-wrap:wrap;gap:.9rem;margin:0 0 2rem;font-size:.92rem}
 .topic-link{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
 footer{border-top:1px solid var(--border);margin:4rem 0 0;padding:1.2rem 0 3rem;font-size:.78rem;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-footer a{color:var(--muted);text-decoration:none}
+footer a{color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
+/* cross-document page transitions + shared elements */
+@view-transition{navigation:auto}
+.topbar{view-transition-name:topbar}
+.blog-title,.prose h1,.page-head h1{view-transition-name:page-title}
+footer{view-transition-name:site-footer}
+::view-transition-old(root){animation:vt-page-out .16s var(--ease-out) both}
+::view-transition-new(root){animation:vt-page-in .26s var(--ease-out) both}
+@keyframes vt-page-out{to{opacity:0}}
+@keyframes vt-page-in{from{opacity:0}}
+::view-transition-group(topbar),::view-transition-group(page-title),::view-transition-group(site-footer){animation-duration:.28s;animation-timing-function:var(--ease-out)}
+/* keep the theme-toggle circle reveal covering the whole page */
+html[data-vt="theme"] .topbar,html[data-vt="theme"] .blog-title,html[data-vt="theme"] .prose h1,html[data-vt="theme"] .page-head h1,html[data-vt="theme"] footer{view-transition-name:none}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root),::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  .nav-links a::after,.icon-btn svg,.note-row,.work-row,.btn,.section-link svg,.back svg{transition:none!important}
+}
+/* theme reveal: the incoming theme expands as a circle from the toggle */
+html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
+@media (prefers-reduced-motion:reduce){html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after,.nav-links a:focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
+.icon-btn:hover svg{transform:rotate(12deg)}
+.note-row:hover{transform:translateX(3px)}
 .note-row:hover h3{text-decoration-color:var(--text)}
 .topic-link:hover{text-decoration-color:var(--text)}
-.back:hover{text-decoration-color:var(--text)}
+.back:hover svg{transform:translateX(-3px)}
 footer a:hover{color:var(--text)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}body,.nav-links a,.note-row h3,.icon-btn{transition:none}}
@@ -134,13 +161,41 @@ footer a:hover{color:var(--text)}
     document.getElementById('icon-moon').style.display = light ? 'block' : 'none';
   }
   sync();
-  btn.addEventListener('click', function(){
+  btn.addEventListener('click', function(e){
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    if (next === 'dark') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', 'light');
-    document.documentElement.style.colorScheme = next;
-    try { localStorage.setItem('kite-theme', next); } catch(e) {}
-    sync();
+    function flip(){
+      if (next === 'dark') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.style.colorScheme = next;
+      try { localStorage.setItem('kite-theme', next); } catch(e) {}
+      sync();
+    }
+    if (document.startViewTransition) {
+      var px = e && (e.clientX || e.clientY);
+      var x, y;
+      if (px) {
+        x = e.clientX;
+        y = e.clientY;
+      } else {
+        var rect = btn.getBoundingClientRect();
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
+      }
+      var root = document.documentElement;
+      var vw = Math.max(window.innerWidth || 0, root.clientWidth || 0);
+      var vh = Math.max(window.innerHeight || 0, root.clientHeight || 0);
+      if (window.visualViewport) {
+        vw = Math.max(vw, (window.visualViewport.width || 0) + (window.visualViewport.offsetLeft || 0));
+        vh = Math.max(vh, (window.visualViewport.height || 0) + (window.visualViewport.offsetTop || 0));
+      }
+      var r = Math.hypot(vw, vh) + 8;
+      root.style.setProperty('--vt-x', Math.round(x) + 'px');
+      root.style.setProperty('--vt-y', Math.round(y) + 'px');
+      root.style.setProperty('--vt-r', Math.ceil(r) + 'px');
+      root.dataset.vt = 'theme';
+      var t = document.startViewTransition(flip);
+      if (t && t.finished) t.finished.then(function(){ delete root.dataset.vt; }, function(){ delete root.dataset.vt; });
+    } else { flip(); }
   });
 })();
 </script>
