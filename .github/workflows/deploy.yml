@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "content/**"
+      - "fieldnotes/**"
       - "themes/**"
       - "static/**"
       - "config.yaml"
@@ -68,10 +69,11 @@ jobs:
             IosevkaNerdFont-Regular.ttf IosevkaNerdFont-Bold.ttf
           rm -f "$RUNNER_TEMP/iosevka.tar.xz"
 
-      # Pinned to the commit that adds Typst OG cards; move back to @latest
-      # once a kite release contains it.
+      # Pinned to the kite merge that adds site pages (kite new-page) on top of
+      # post fields and Typst OG cards; move back to @latest once a kite release
+      # contains them.
       - name: Install kite
-        run: go install github.com/HimanshuSardana/kite@346f7018be88b01f2de47b7c5cd1ba8cd743e719
+        run: go install github.com/HimanshuSardana/kite@5d74a8665533d03f2529923de749a87e4c51dd94
 
       - name: Build site
         env:
@@ -80,7 +82,7 @@ jobs:
           set -euo pipefail
           "$(go env GOPATH)/bin/kite" build
 
-          posts=$(find content -name '*.md' | wc -l)
+          posts=$(find content fieldnotes -name '*.md' | wc -l)
           cards=$(find output -mindepth 2 -name og.png | wc -l)
           if [ "$cards" -ne "$posts" ]; then
             echo "expected $posts og.png cards, found $cards" >&2
