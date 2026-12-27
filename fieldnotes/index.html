@@ -51,16 +51,16 @@ a,button{-webkit-tap-highlight-color:transparent}
 .icon-btn::before{content:"";position:absolute;inset:-10px}
 .icon-btn:active{transform:scale(.97)}
 .icon-btn svg{display:block}
-.theme-icon{overflow:visible}
-.theme-icon .core{d:path("M16 12 C16 13.06 15.58 14.08 14.83 14.83 C14.08 15.58 13.06 16 12 16 C10.94 16 9.92 15.58 9.17 14.83 C8.42 14.08 8 13.06 8 12 C8 10.94 8.42 9.92 9.17 9.17 C9.92 8.42 10.94 8 12 8 C13.06 8 14.08 8.42 14.83 9.17 C15.58 9.92 16 10.94 16 12 Z");transition:d 280ms var(--ease-out)}
-.theme-icon .sun-rays{transform-origin:12px 12px;transition:opacity 160ms var(--ease-out),transform 280ms var(--ease-out)}
+.theme-icon{display:block;overflow:visible}
+.theme-icon .core{d:path("M16 12 C16 13.06 15.58 14.08 14.83 14.83 C14.08 15.58 13.06 16 12 16 C10.94 16 9.92 15.58 9.17 14.83 C8.42 14.08 8 13.06 8 12 C8 10.94 8.42 9.92 9.17 9.17 C9.92 8.42 10.94 8 12 8 C13.06 8 14.08 8.42 14.83 9.17 C15.58 9.92 16 10.94 16 12 Z");transition:d 450ms var(--ease-out)}
+.theme-icon .sun-rays{transform-origin:12px 12px;transition:opacity 450ms var(--ease-out),transform 450ms var(--ease-out)}
 html[data-theme="light"] .theme-icon .core{d:path("M21 12.79 C20.68 16.26 18.38 19.24 15.1 20.43 C11.81 21.61 8.14 20.79 5.67 18.33 C3.21 15.86 2.39 12.19 3.57 8.9 C4.76 5.62 7.74 3.32 11.21 3 C10.21 4.35 9.73 6.01 9.86 7.68 C9.98 9.35 10.7 10.93 11.89 12.11 C13.07 13.3 14.65 14.02 16.32 14.14 C17.99 14.27 19.65 13.79 21 12.79 Z")}
 html[data-theme="light"] .theme-icon .sun-rays{opacity:0;transform:rotate(45deg) scale(.35)}
 html[data-vt="theme"] .theme-icon[data-hold="dark"] .core{d:path("M16 12 C16 13.06 15.58 14.08 14.83 14.83 C14.08 15.58 13.06 16 12 16 C10.94 16 9.92 15.58 9.17 14.83 C8.42 14.08 8 13.06 8 12 C8 10.94 8.42 9.92 9.17 9.17 C9.92 8.42 10.94 8 12 8 C13.06 8 14.08 8.42 14.83 9.17 C15.58 9.92 16 10.94 16 12 Z")}
 html[data-vt="theme"] .theme-icon[data-hold="dark"] .sun-rays{opacity:1;transform:none}
 html[data-vt="theme"] .theme-icon[data-hold="light"] .core{d:path("M21 12.79 C20.68 16.26 18.38 19.24 15.1 20.43 C11.81 21.61 8.14 20.79 5.67 18.33 C3.21 15.86 2.39 12.19 3.57 8.9 C4.76 5.62 7.74 3.32 11.21 3 C10.21 4.35 9.73 6.01 9.86 7.68 C9.98 9.35 10.7 10.93 11.89 12.11 C13.07 13.3 14.65 14.02 16.32 14.14 C17.99 14.27 19.65 13.79 21 12.79 Z")}
 html[data-vt="theme"] .theme-icon[data-hold="light"] .sun-rays{opacity:0;transform:rotate(45deg) scale(.35)}
-#theme-morph-popover{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:var(--muted)}
+#theme-morph-popover{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:var(--muted);line-height:0}
 .theme-icon.no-morph .core,.theme-icon.no-morph .sun-rays{transition:none!important}
 html[data-vt="theme"] .theme-icon[data-hold="none"] .core,html[data-vt="theme"] .theme-icon[data-hold="none"] .sun-rays{opacity:0!important;transition:none!important}
 
@@ -211,9 +211,7 @@ footer a:hover{color:var(--text)}
       document.body.appendChild(pop);
       try { pop.showPopover(); } catch(err) { pop.remove(); return; }
       clone.getBoundingClientRect();
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ clone.dataset.hold = nextHold; });
-      });
+      clone.dataset.hold = nextHold;
       iconPop = pop;
     }
     function cleanup(){
