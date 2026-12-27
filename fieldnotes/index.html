@@ -57,7 +57,8 @@ a{color:inherit}
 .note-row .date{flex:0 0 auto;font-size:.86rem;color:var(--faint);white-space:nowrap;text-align:right}
 .note-row h3{flex:1;min-width:0;font-family:var(--sans);font-weight:400;font-size:.95rem;line-height:1.5;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
 .empty{color:var(--muted);padding:2rem 0}
-.back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);text-decoration:none;margin-top:2.4rem;transition:color .15s var(--ease-out)}
+.back{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;margin-top:2.4rem;transition:text-decoration-color .15s var(--ease-out)}
+.back svg{width:14px;height:14px}
 .topics{display:flex;flex-wrap:wrap;gap:.9rem;margin:0 0 2rem;font-size:.92rem}
 .topic-link{color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
 footer{border-top:1px solid var(--border);margin:4rem 0 0;padding:1.2rem 0 3rem;font-size:.78rem;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
@@ -67,7 +68,7 @@ footer a{color:var(--muted);text-decoration:none}
 .icon-btn:hover{color:var(--text)}
 .note-row:hover h3{text-decoration-color:var(--text)}
 .topic-link:hover{text-decoration-color:var(--text)}
-.back:hover{color:var(--text)}
+.back:hover{text-decoration-color:var(--text)}
 footer a:hover{color:var(--text)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}body,.nav-links a,.note-row h3,.icon-btn{transition:none}}
@@ -86,7 +87,7 @@ footer a:hover{color:var(--text)}
 
 <div class="page">
 {{ if .Topic }}
-<a class="back" href="/{{ .Name }}/">← {{ .Title }}</a>
+<a class="back" href="/{{ .Name }}/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>{{ .Title }}</a>
 <header class="page-head">
 <h1>{{ .Topic }}</h1>
 <p>Fieldnotes filed under {{ .Topic }}, newest first.</p>
