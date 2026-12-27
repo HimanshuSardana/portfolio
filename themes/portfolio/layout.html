@@ -61,7 +61,7 @@ html[data-vt="theme"] .theme-icon[data-hold="dark"] .core{d:path("M16 12 C16 13.
 html[data-vt="theme"] .theme-icon[data-hold="dark"] .sun-rays{opacity:1;transform:none}
 html[data-vt="theme"] .theme-icon[data-hold="light"] .core{d:path("M21 12.79 C20.68 16.26 18.38 19.24 15.1 20.43 C11.81 21.61 8.14 20.79 5.67 18.33 C3.21 15.86 2.39 12.19 3.57 8.9 C4.76 5.62 7.74 3.32 11.21 3 C10.21 4.35 9.73 6.01 9.86 7.68 C9.98 9.35 10.7 10.93 11.89 12.11 C13.07 13.3 14.65 14.02 16.32 14.14 C17.99 14.27 19.65 13.79 21 12.79 Z")}
 html[data-vt="theme"] .theme-icon[data-hold="light"] .sun-rays{opacity:0;transform:rotate(45deg) scale(.35)}
-#theme-morph-popover{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:var(--muted);line-height:0}
+#theme-morph-popover{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:var(--muted);line-height:0;transition:color 450ms var(--ease-out)}
 .theme-icon.no-morph .core,.theme-icon.no-morph .sun-rays{transition:none!important}
 html[data-vt="theme"] .theme-icon[data-hold="none"] .core,html[data-vt="theme"] .theme-icon[data-hold="none"] .sun-rays{opacity:0!important;transition:none!important}
 
@@ -269,6 +269,7 @@ footer a:hover{color:var(--text)}
   else if (saved === 'dark') document.documentElement.removeAttribute('data-theme');
   var icon = btn.querySelector('.theme-icon');
   btn.addEventListener('click', function(e){
+    var oldColor = getComputedStyle(btn).color;
     var wasLight = document.documentElement.getAttribute('data-theme') === 'light';
     var next = wasLight ? 'dark' : 'light';
     var holdState = wasLight ? 'light' : 'dark';
@@ -294,7 +295,7 @@ footer a:hover{color:var(--text)}
       pop.style.top = rect.top + 'px';
       pop.style.width = rect.width + 'px';
       pop.style.height = rect.height + 'px';
-      pop.style.color = getComputedStyle(btn).color;
+      pop.style.color = oldColor;
       var clone = icon.cloneNode(true);
       clone.removeAttribute('data-hold');
       clone.dataset.hold = holdState;
@@ -302,6 +303,7 @@ footer a:hover{color:var(--text)}
       document.body.appendChild(pop);
       try { pop.showPopover(); } catch(err) { pop.remove(); return; }
       clone.getBoundingClientRect();
+      pop.style.color = getComputedStyle(btn).color;
       clone.dataset.hold = nextHold;
       iconPop = pop;
     }
