@@ -45,7 +45,6 @@ a{color:inherit}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
 .nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
 .nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 180ms var(--ease-out)}
-.nav-links a.current::after{transform:scaleX(1)}
 .nav-links a.current{color:var(--text)}
 .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
 .icon-btn:active{transform:scale(.97)}
@@ -90,7 +89,7 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 @media (prefers-reduced-motion:reduce){html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
-.nav-links a:hover::after,.nav-links a:focus-visible::after{transform:scaleX(1)}
+.nav-links a:not(.current):hover::after,.nav-links a:not(.current):focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
 .icon-btn:hover svg{transform:rotate(12deg)}
 .note-row:hover{transform:translateX(3px)}
