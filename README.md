@@ -21,6 +21,7 @@ content/*.md                 one file per blog post
 fieldnotes/                  a kite page: index.html + content/*.md notes
 fieldnotes/index.html        page template listing its posts
 fieldnotes/content/*.md      notes rendered under /fieldnotes/<slug>/
+                             (frontmatter topics: create /fieldnotes/topic/<slug>/)
 og.typ                       Typst template for post social cards
 site-og.typ                  Typst template for the homepage social card
 static/og.png                rendered homepage social card (1200x630)
