@@ -2,6 +2,7 @@
 title: Pages in kite
 date: 2026-12-27
 tags: [kite, ssg]
+home: false
 ---
 
 I added a `new-page` command to kite, my static site generator, so a section like
