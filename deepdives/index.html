@@ -44,7 +44,6 @@ a,button{-webkit-tap-highlight-color:transparent}
 .nav-links{display:flex;align-items:center;gap:1.1rem}
 .nav-links a{position:relative;color:var(--muted);text-decoration:none;transition:color .15s var(--ease-out)}
 .nav-links a:active{color:var(--text)}
-.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-.28rem;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 140ms var(--ease-out),opacity 120ms var(--ease-out)}
 .nav-links a::before{content:"";position:absolute;inset:-.75rem -.35rem}
 .nav-links a.current{color:var(--text)}
 .icon-btn{position:relative;background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;display:flex;align-items:center;transition:transform 160ms var(--ease-out),color .15s var(--ease-out)}
@@ -97,7 +96,7 @@ footer{view-transition-name:site-footer}
 html[data-vt="theme"] .topbar,html[data-vt="theme"] .blog-title,html[data-vt="theme"] .prose h1,html[data-vt="theme"] .page-head h1,html[data-vt="theme"] .vt-article-title,html[data-vt="theme"] footer{view-transition-name:none}
 @media (prefers-reduced-motion:reduce){
   ::view-transition-old(root),::view-transition-new(root),::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
-  .nav-links a::after,.section-link svg,.back svg,.icon-btn svg{transition:none!important}
+  .section-link svg,.back svg,.icon-btn svg{transition:none!important}
   .toc-ind,.island-inner,.island-chev{transition:none!important}
   .island-menu{transition:opacity .15s var(--ease-out)!important}
   .note-row,.work-row{transition:opacity 120ms var(--ease-out)!important}
@@ -112,7 +111,6 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 @media (prefers-reduced-motion:reduce){html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
-.nav-links a:not(.current):hover::after,.nav-links a:not(.current):focus-visible::after{transform:scaleX(1)}
 .icon-btn:hover{color:var(--text)}
 .note-row:hover{transform:translateX(1px)}
 .note-row:hover h3{text-decoration-color:var(--text)}
