@@ -1,0 +1,707 @@
+diff --git a/README.md b/README.md
+index d900db0..c5a28b6 100644
+--- a/README.md
++++ b/README.md
+@@ -76,6 +76,44 @@ Anything in `static/` is copied as-is to `output/` on every build
+ `draft: true` in frontmatter hides a post from normal builds.
+ `kite build --drafts` / `kite serve --drafts` includes it for preview.
+ 
++### Sections and Ordered Directories
++
++Drop an `_index.md` into a content directory to turn it into a section page.
++Top-level directories (for example `content/fieldnotes/`) are sections;
++nested directories (for example `content/fieldnotes/rust/`) are topics listed
++under their parent. `_index.md` files describe the directory instead of
++rendering as posts.
++
++```markdown
++---
++title: "Fieldnotes"
++description: "Loose notes from the field"
++order: 1
++---
++
++Optional Markdown intro shown above the directory listings.
++```
++
++Posts and child topics sort by their frontmatter `order` (ascending), with
++unordered items after ordered ones and ties broken by slug/title. Nested posts
++are matched to the `_index.md` in their own directory.
++
++Section and topic pages render through the theme's `layout.html` with these
++extra fields:
++
++| field | meaning |
++|-------|---------|
++| `.Slug` | directory slug (`fieldnotes`, `fieldnotes/rust`) |
++| `.Section` | top-level section slug, also set on nested post pages |
++| `.Parent` | parent directory slug (`""` for top-level sections) |
++| `.Description` | `description` from frontmatter |
++| `.IsSection` / `.IsTopic` | whether this page is a top-level section or nested topic |
++| `.Topics` | child topics with `Title`, `Description`, `Slug`, `Order`, `Count` |
++| `.Notes` | direct posts in this directory, sorted by `order` |
++
++The existing post fields `.Date`, `.DateTime`, and `.Tags` are available on
++post pages.
++
+ ### Audio Snippets
+ 
+ Fence a clip URL with `audio`:
+diff --git a/internal/build/build.go b/internal/build/build.go
+index 9ae4e05..9937eb0 100644
+--- a/internal/build/build.go
++++ b/internal/build/build.go
+@@ -117,6 +117,8 @@ func Build(opts BuildOptions) error {
+ 			Date:     rawDate,
+ 			DateTime: dateTime,
+ 			Tags:     parsed.Frontmatter.Tags,
++			Order:    parsed.Frontmatter.Order,
++			Section:  content.SectionOf(file.Slug),
+ 		})
+ 
+ 		outputPath, err := content.GetOutputPath(opts.ContentDir, file.Path, opts.OutputDir)
+@@ -139,6 +141,9 @@ func Build(opts BuildOptions) error {
+ 			Date:        rawDate,
+ 			DateTime:    dateTime,
+ 			Tags:        parsed.Frontmatter.Tags,
++			Description: parsed.Frontmatter.Description,
++			Slug:        file.Slug,
++			Section:     content.SectionOf(file.Slug),
+ 		}
+ 		if cfg != nil {
+ 			page.SiteTitle = cfg.SiteTitle
+@@ -168,6 +173,16 @@ func Build(opts BuildOptions) error {
+ 	// Collect before RenderHomePage: it reformats summary dates in place.
+ 	tags := CollectTags(summaries)
+ 
++	sections, err := LoadSections(opts.ContentDir)
++	if err != nil {
++		log.Printf("Error loading sections: %v", err)
++	} else {
++		AttachSectionPosts(sections, summaries)
++		if err := RenderSectionPages(themePath, opts.OutputDir, sections, cfg); err != nil {
++			log.Printf("Error rendering section pages: %v", err)
++		}
++	}
++
+ 	if err := RenderHomePage(themePath, opts.OutputDir, opts.ConfigPath, summaries); err != nil {
+ 		log.Printf("Error rendering home page: %v", err)
+ 	}
+@@ -186,7 +201,7 @@ func Build(opts BuildOptions) error {
+ 		log.Printf("Error generating RSS feed: %v", err)
+ 	}
+ 
+-	if err := GenerateSitemap(opts.OutputDir, siteURL, summaries, tagSlugs(tags)); err != nil {
++	if err := GenerateSitemap(opts.OutputDir, siteURL, summaries, tagSlugs(tags), SectionSlugs(sections)); err != nil {
+ 		log.Printf("Error generating sitemap: %v", err)
+ 	}
+ 
+diff --git a/internal/build/renderer.go b/internal/build/renderer.go
+index 39be3dd..549c219 100644
+--- a/internal/build/renderer.go
++++ b/internal/build/renderer.go
+@@ -22,6 +22,15 @@ type Page struct {
+ 	Date        string
+ 	DateTime    string
+ 	Tags        []string
++
++	Description string
++	Slug        string
++	Section     string
++	Parent      string
++	IsSection   bool
++	IsTopic     bool
++	Topics      []TopicSummary
++	Notes       []content.PostSummary
+ }
+ 
+ type HomePageData struct {
+diff --git a/internal/build/sections.go b/internal/build/sections.go
+new file mode 100644
+index 0000000..d6587ec
+--- /dev/null
++++ b/internal/build/sections.go
+@@ -0,0 +1,202 @@
++package build
++
++import (
++	"fmt"
++	"html/template"
++	"path"
++	"path/filepath"
++	"sort"
++	"strings"
++	"time"
++
++	"github.com/HimanshuSardana/kite/pkg/config"
++	"github.com/HimanshuSardana/kite/pkg/content"
++)
++
++// TopicSummary is one child topic listed on a section page.
++type TopicSummary struct {
++	Title       string
++	Description string
++	Slug        string
++	Order       int
++	Count       int
++}
++
++// SectionIndex is one _index.md: its metadata, rendered intro, direct notes
++// and child topics. A top-level directory (e.g. "fieldnotes") is a section;
++// a nested directory (e.g. "fieldnotes/rust") is a topic.
++type SectionIndex struct {
++	Title       string
++	Description string
++	Slug        string
++	Order       int
++	Content     template.HTML
++	Topics      []TopicSummary
++	Notes       []content.PostSummary
++}
++
++// LoadSections parses every _index.md under contentDir.
++func LoadSections(contentDir string) ([]SectionIndex, error) {
++	files, err := content.ListIndexFiles(contentDir)
++	if err != nil {
++		return nil, err
++	}
++
++	sections := make([]SectionIndex, 0, len(files))
++	for _, file := range files {
++		parsed, err := ParseMarkdown(file.Path)
++		if err != nil {
++			return nil, fmt.Errorf("parsing section index %s: %w", file.Path, err)
++		}
++		if parsed.Frontmatter.Draft {
++			continue
++		}
++		sections = append(sections, SectionIndex{
++			Title:       parsed.Frontmatter.Title,
++			Description: parsed.Frontmatter.Description,
++			Slug:        file.Slug,
++			Order:       parsed.Frontmatter.Order,
++			Content:     template.HTML(parsed.Content),
++		})
++	}
++	sort.Slice(sections, func(i, j int) bool {
++		return sections[i].Slug < sections[j].Slug
++	})
++	return sections, nil
++}
++
++// AttachSectionPosts places each nested post under the section index for its
++// directory, then builds topic lists and sorts notes/topics into display order.
++func AttachSectionPosts(sections []SectionIndex, posts []content.PostSummary) {
++	bySlug := make(map[string]*SectionIndex, len(sections))
++	for i := range sections {
++		bySlug[sections[i].Slug] = &sections[i]
++	}
++
++	for _, p := range posts {
++		if p.Section == "" {
++			continue
++		}
++		parent := path.Dir(p.Slug)
++		if sec, ok := bySlug[parent]; ok {
++			sec.Notes = append(sec.Notes, p)
++		}
++	}
++
++	for i := range sections {
++		sec := &sections[i]
++		sortSectionNotes(sec.Notes)
++		if parent, ok := bySlug[path.Dir(sec.Slug)]; ok {
++			parent.Topics = append(parent.Topics, TopicSummary{
++				Title:       sec.Title,
++				Description: sec.Description,
++				Slug:        sec.Slug,
++				Order:       sec.Order,
++				Count:       len(sec.Notes),
++			})
++		}
++	}
++
++	for i := range sections {
++		sortTopics(sections[i].Topics)
++	}
++}
++
++// sortSectionNotes orders by explicit `order` ascending, with unordered notes
++// after ordered ones and ties broken by slug so builds stay stable.
++func sortSectionNotes(posts []content.PostSummary) {
++	sort.SliceStable(posts, func(i, j int) bool {
++		oi, oj := posts[i].Order, posts[j].Order
++		if oi != oj {
++			if oi == 0 {
++				return false
++			}
++			if oj == 0 {
++				return true
++			}
++			return oi < oj
++		}
++		return posts[i].Slug < posts[j].Slug
++	})
++}
++
++func sortTopics(topics []TopicSummary) {
++	sort.SliceStable(topics, func(i, j int) bool {
++		oi, oj := topics[i].Order, topics[j].Order
++		if oi != oj {
++			if oi == 0 {
++				return false
++			}
++			if oj == 0 {
++				return true
++			}
++			return oi < oj
++		}
++		return topics[i].Title < topics[j].Title
++	})
++}
++
++// SectionSlugs returns section/topic slugs for sitemap inclusion.
++func SectionSlugs(sections []SectionIndex) []string {
++	slugs := make([]string, 0, len(sections))
++	for _, s := range sections {
++		slugs = append(slugs, s.Slug)
++	}
++	return slugs
++}
++
++// RenderSectionPages renders each section/topic index through the theme's
++// layout.html. Themes can read .Topics and .Notes; .Content is the rendered
++// Markdown body from _index.md.
++func RenderSectionPages(themePath, outputDir string, sections []SectionIndex, cfg *config.Config) error {
++	if len(sections) == 0 {
++		return nil
++	}
++
++	tmpl, err := LoadTemplate(themePath, "layout.html")
++	if err != nil {
++		return err
++	}
++
++	for _, sec := range sections {
++		notes := make([]content.PostSummary, len(sec.Notes))
++		copy(notes, sec.Notes)
++		for i := range notes {
++			notes[i].Date = displayPostDate(notes[i].Date)
++		}
++
++		parent := path.Dir(sec.Slug)
++		if parent == "." {
++			parent = ""
++		}
++		section := content.SectionOf(sec.Slug)
++		if section == "" {
++			section = sec.Slug
++		}
++		page := Page{
++			Title:       sec.Title,
++			Description: sec.Description,
++			Slug:        sec.Slug,
++			Section:     section,
++			Parent:      parent,
++			Content:     sec.Content,
++			Topics:      sec.Topics,
++			Notes:       notes,
++			IsSection:   !strings.Contains(sec.Slug, "/"),
++			IsTopic:     strings.Contains(sec.Slug, "/"),
++			Year:        time.Now().Year(),
++		}
++		if cfg != nil {
++			page.SiteTitle = cfg.SiteTitle
++			page.AuthorName = cfg.AuthorName
++		}
++
++		outPath := filepath.Join(outputDir, filepath.FromSlash(sec.Slug), "index.html")
++		if err := RenderPage(tmpl, outPath, page); err != nil {
++			return fmt.Errorf("rendering section %s: %w", sec.Slug, err)
++		}
++	}
++
++	fmt.Printf("Section pages written: %d sections\n", len(sections))
++	return nil
++}
+diff --git a/internal/build/sections_test.go b/internal/build/sections_test.go
+new file mode 100644
+index 0000000..00609b7
+--- /dev/null
++++ b/internal/build/sections_test.go
+@@ -0,0 +1,177 @@
++package build
++
++import (
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++const sectionsLayoutHTML = `<!doctype html>
++<html><head><title>{{ .Title }}</title></head><body>
++<p class="meta" data-slug="{{ .Slug }}" data-section="{{ .Section }}" data-parent="{{ .Parent }}" data-section-page="{{ .IsSection }}" data-topic-page="{{ .IsTopic }}">{{ .Description }}</p>
++{{ .Content }}
++{{ if .Topics }}<ul class="topics">{{ range .Topics }}<li><a href="/{{ .Slug }}/">{{ .Title }}</a> ({{ .Count }})</li>{{ end }}</ul>{{ end }}
++{{ if .Notes }}<ol class="notes">{{ range .Notes }}<li><a href="/{{ .Slug }}/">{{ .Title }}</a></li>{{ end }}</ol>{{ end }}
++</body></html>
++`
++
++func writeSectionFixture(t *testing.T) BuildOptions {
++	t.Helper()
++	opts := writeFixtureSite(t)
++	if err := os.WriteFile(filepath.Join(opts.ThemesDir, "fixture", "layout.html"), []byte(sectionsLayoutHTML), 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	files := map[string]string{
++		"content/fieldnotes/_index.md": `---
++title: "Fieldnotes"
++description: "Long-running notes"
++order: 1
++---
++
++Loose notes from the field.
++`,
++		"content/fieldnotes/alpha/_index.md": `---
++title: "Alpha"
++description: "First topic"
++order: 2
++---
++
++Alpha intro.
++`,
++		"content/fieldnotes/beta/_index.md": `---
++title: "Beta"
++description: "Second topic"
++order: 1
++---
++
++Beta intro.
++`,
++		"content/fieldnotes/alpha/second.md": `---
++title: "Second note"
++order: 2
++date: 2026-01-02
++---
++
++Second body.
++`,
++		"content/fieldnotes/alpha/first.md": `---
++title: "First note"
++order: 1
++date: 2026-01-01
++---
++
++First body.
++`,
++		"content/fieldnotes/alpha/loose.md": `---
++title: "Loose note"
++date: 2026-01-03
++---
++
++Loose body.
++`,
++	}
++	for rel, body := range files {
++		path := filepath.Join(filepath.Dir(opts.ContentDir), rel)
++		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
++			t.Fatal(err)
++		}
++	}
++	return opts
++}
++
++func readFile(t *testing.T, path string) string {
++	t.Helper()
++	raw, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatalf("reading %s: %v", path, err)
++	}
++	return string(raw)
++}
++
++func TestBuildSectionsRendersTopicsAndOrderedNotes(t *testing.T) {
++	opts := writeSectionFixture(t)
++	quietBuild(t, opts)
++
++	section := readFile(t, filepath.Join(opts.OutputDir, "fieldnotes", "index.html"))
++	for _, want := range []string{
++		`data-slug="fieldnotes"`,
++		`data-section="fieldnotes"`,
++		`data-parent=""`,
++		`data-section-page="true"`,
++		`data-topic-page="false"`,
++		`Long-running notes`,
++		`Loose notes from the field.`,
++		`<a href="/fieldnotes/beta/">Beta</a> (0)`,
++		`<a href="/fieldnotes/alpha/">Alpha</a> (3)`,
++	} {
++		if !strings.Contains(section, want) {
++			t.Errorf("section page missing %q:\n%s", want, section)
++		}
++	}
++	if strings.Index(section, "Beta</a>") > strings.Index(section, "Alpha</a>") {
++		t.Errorf("topics not ordered by explicit order:\n%s", section)
++	}
++
++	topic := readFile(t, filepath.Join(opts.OutputDir, "fieldnotes", "alpha", "index.html"))
++	for _, want := range []string{
++		`data-slug="fieldnotes/alpha"`,
++		`data-section="fieldnotes"`,
++		`data-parent="fieldnotes"`,
++		`data-topic-page="true"`,
++		`First note`,
++		`Second note`,
++		`Loose note`,
++	} {
++		if !strings.Contains(topic, want) {
++			t.Errorf("topic page missing %q:\n%s", want, topic)
++		}
++	}
++	first := strings.Index(topic, "First note")
++	second := strings.Index(topic, "Second note")
++	loose := strings.Index(topic, "Loose note")
++	if !(first >= 0 && first < second && second < loose) {
++		t.Errorf("notes not ordered by explicit order (unordered last): %d %d %d\n%s", first, second, loose, topic)
++	}
++
++	// _index.md files must not leak as standalone post slugs.
++	if _, err := os.Stat(filepath.Join(opts.OutputDir, "fieldnotes", "_index", "index.html")); err == nil {
++		t.Error("_index.md was rendered as a post")
++	}
++}
++
++func TestSectionPostsHaveSectionBackReference(t *testing.T) {
++	opts := writeSectionFixture(t)
++	quietBuild(t, opts)
++
++	post := readFile(t, filepath.Join(opts.OutputDir, "fieldnotes", "alpha", "first", "index.html"))
++	for _, want := range []string{
++		`data-slug="fieldnotes/alpha/first"`,
++		`data-section="fieldnotes"`,
++		`data-section-page="false"`,
++	} {
++		if !strings.Contains(post, want) {
++			t.Errorf("post page missing %q:\n%s", want, post)
++		}
++	}
++}
++
++func TestSitemapIncludesSectionPages(t *testing.T) {
++	opts := writeSectionFixture(t)
++	quietBuild(t, opts)
++
++	sitemap := readFile(t, filepath.Join(opts.OutputDir, "sitemap.xml"))
++	for _, want := range []string{
++		"https://example.com/fieldnotes/",
++		"https://example.com/fieldnotes/alpha/",
++		"https://example.com/fieldnotes/beta/",
++	} {
++		if !strings.Contains(sitemap, want) {
++			t.Errorf("sitemap missing %q:\n%s", want, sitemap)
++		}
++	}
++}
+diff --git a/internal/build/sitemap.go b/internal/build/sitemap.go
+index 6548878..2249ad0 100644
+--- a/internal/build/sitemap.go
++++ b/internal/build/sitemap.go
+@@ -12,7 +12,7 @@ import (
+ 
+ // GenerateSitemap writes sitemap.xml (home + one entry per post) into
+ // outputDir. It mirrors the GenerateRSS post loop, so no new config needed.
+-func GenerateSitemap(outputDir, siteURL string, posts []content.PostSummary, tagSlugs []string) error {
++func GenerateSitemap(outputDir, siteURL string, posts []content.PostSummary, tagSlugs, sectionSlugs []string) error {
+ 	today := time.Now().Format("2006-01-02")
+ 
+ 	s := `<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
+@@ -32,6 +32,11 @@ func GenerateSitemap(outputDir, siteURL string, posts []content.PostSummary, tag
+ 			`/</loc><lastmod>` + lastmod + `</lastmod></url>` + "\n"
+ 	}
+ 
++	for _, slug := range sectionSlugs {
++		s += `  <url><loc>` + escapeXML(siteURL) + `/` + escapeXML(slug) +
++			`/</loc><lastmod>` + today + `</lastmod></url>` + "\n"
++	}
++
+ 	for _, slug := range tagSlugs {
+ 		s += `  <url><loc>` + escapeXML(siteURL) + `/tag/` + escapeXML(slug) +
+ 			`/</loc><lastmod>` + today + `</lastmod></url>` + "\n"
+diff --git a/pkg/content/content.go b/pkg/content/content.go
+index 04afadd..fd26da9 100644
+--- a/pkg/content/content.go
++++ b/pkg/content/content.go
+@@ -7,10 +7,12 @@ import (
+ )
+ 
+ type Frontmatter struct {
+-	Title string   `yaml:"title"`
+-	Date  string   `yaml:"date"`
+-	Tags  []string `yaml:"tags"`
+-	Draft bool     `yaml:"draft"`
++	Title       string   `yaml:"title"`
++	Date        string   `yaml:"date"`
++	Tags        []string `yaml:"tags"`
++	Draft       bool     `yaml:"draft"`
++	Order       int      `yaml:"order"`
++	Description string   `yaml:"description"`
+ }
+ 
+ type PostSummary struct {
+@@ -19,6 +21,8 @@ type PostSummary struct {
+ 	Date     string
+ 	DateTime string
+ 	Tags     []string
++	Order    int
++	Section  string
+ }
+ 
+ // SlugifyTag maps a display tag ("My Tag") to its URL slug ("my-tag").
+@@ -48,7 +52,24 @@ type ContentFile struct {
+ 	Frontmatter Frontmatter
+ }
+ 
+-func ListContentFiles(contentDir string) ([]ContentFile, error) {
++// IsIndexFile reports whether path is a section/topic index file
++// (a file named _index.md). Index files describe a section instead of
++// rendering as a post.
++func IsIndexFile(path string) bool {
++	return filepath.Base(path) == "_index.md"
++}
++
++// SectionOf returns the top-level content directory a nested post lives in
++// (for example "fieldnotes/rust/ownership" -> "fieldnotes"), or "" for a
++// root-level post.
++func SectionOf(slug string) string {
++	if i := strings.IndexByte(slug, '/'); i >= 0 {
++		return slug[:i]
++	}
++	return ""
++}
++
++func listMarkdown(contentDir string, wantIndex bool) ([]ContentFile, error) {
+ 	var files []ContentFile
+ 
+ 	err := filepath.WalkDir(contentDir, func(path string, d fs.DirEntry, err error) error {
+@@ -56,32 +77,46 @@ func ListContentFiles(contentDir string) ([]ContentFile, error) {
+ 			return err
+ 		}
+ 
+-		if d.IsDir() {
++		if d.IsDir() || !strings.HasSuffix(d.Name(), ".md") {
++			return nil
++		}
++		if IsIndexFile(path) != wantIndex {
+ 			return nil
+ 		}
+ 
+-		if strings.HasSuffix(d.Name(), ".md") {
+-			rel, err := filepath.Rel(contentDir, path)
+-			if err != nil {
+-				return err
++		rel, err := filepath.Rel(contentDir, path)
++		if err != nil {
++			return err
++		}
++		rel = filepath.ToSlash(rel)
++		var slug string
++		if wantIndex {
++			slug = strings.TrimSuffix(strings.TrimSuffix(rel, "_index.md"), "/")
++			if slug == "" {
++				return nil
+ 			}
+-			slug := filepath.ToSlash(strings.TrimSuffix(rel, ".md"))
+-			files = append(files, ContentFile{
+-				Path: path,
+-				Slug: slug,
+-			})
++		} else {
++			slug = strings.TrimSuffix(rel, ".md")
+ 		}
+-
++		files = append(files, ContentFile{Path: path, Slug: slug})
+ 		return nil
+ 	})
+ 
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-
+ 	return files, nil
+ }
+ 
++func ListContentFiles(contentDir string) ([]ContentFile, error) {
++	return listMarkdown(contentDir, false)
++}
++
++// ListIndexFiles returns the _index.md files that describe sections/topics.
++func ListIndexFiles(contentDir string) ([]ContentFile, error) {
++	return listMarkdown(contentDir, true)
++}
++
+ func GetOutputPath(contentDir, contentPath, outputDir string) (string, error) {
+ 	relPath, err := filepath.Rel(contentDir, contentPath)
+ 	if err != nil {
+diff --git a/pkg/content/content_test.go b/pkg/content/content_test.go
+index bb12689..aa01727 100644
+--- a/pkg/content/content_test.go
++++ b/pkg/content/content_test.go
+@@ -109,3 +109,53 @@ func TestSlugMatchesOutputPath(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func TestListContentFilesSkipsIndexFiles(t *testing.T) {
++	contentDir := filepath.Join(t.TempDir(), "content")
++	writeFile(t, filepath.Join(contentDir, "_index.md"), "# Root\n")
++	writeFile(t, filepath.Join(contentDir, "fieldnotes", "_index.md"), "# Fieldnotes\n")
++	writeFile(t, filepath.Join(contentDir, "fieldnotes", "note.md"), "# Note\n")
++
++	files, err := ListContentFiles(contentDir)
++	if err != nil {
++		t.Fatalf("ListContentFiles: %v", err)
++	}
++	if len(files) != 1 || files[0].Slug != "fieldnotes/note" {
++		t.Fatalf("ListContentFiles = %v, want only fieldnotes/note", files)
++	}
++
++	indexes, err := ListIndexFiles(contentDir)
++	if err != nil {
++		t.Fatalf("ListIndexFiles: %v", err)
++	}
++	if len(indexes) != 1 || indexes[0].Slug != "fieldnotes" {
++		t.Fatalf("ListIndexFiles = %v, want only fieldnotes", indexes)
++	}
++}
++
++func TestListIndexFilesNestedSlug(t *testing.T) {
++	contentDir := filepath.Join(t.TempDir(), "content")
++	writeFile(t, filepath.Join(contentDir, "fieldnotes", "rust", "_index.md"), "# Rust\n")
++
++	indexes, err := ListIndexFiles(contentDir)
++	if err != nil {
++		t.Fatalf("ListIndexFiles: %v", err)
++	}
++	if len(indexes) != 1 || indexes[0].Slug != "fieldnotes/rust" {
++		t.Fatalf("ListIndexFiles = %v, want slug fieldnotes/rust", indexes)
++	}
++}
++
++func TestSectionOf(t *testing.T) {
++	cases := map[string]string{
++		"hello":               "",
++		"fieldnotes":          "",
++		"fieldnotes/note":     "fieldnotes",
++		"fieldnotes/rust/own": "fieldnotes",
++	}
++	for slug, want := range cases {
++		if got := SectionOf(slug); got != want {
++			t.Errorf("SectionOf(%q) = %q, want %q", slug, got, want)
++		}
++	}
++}
