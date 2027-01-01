@@ -197,7 +197,7 @@ html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-tra
 html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at var(--vt-x) var(--vt-y));animation:vt-circle .45s cubic-bezier(.23,1,.32,1) forwards}
 @keyframes vt-circle{to{clip-path:circle(var(--vt-r) at var(--vt-x) var(--vt-y))}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}html[data-vt="theme"]::view-transition-old(root),html[data-vt="theme"]::view-transition-new(root){animation:none}}
-/* tikz diagrams (rendered client-side by TikZJax) */
+/* tikz diagrams (rendered via Kroki) */
 .prose .tikz{margin:1.6em 0;display:flex;align-items:center;justify-content:center}
 .prose .tikz.tikz-loading{min-height:120px}
 .prose .tikz svg{display:block;max-width:100%;height:auto}
@@ -207,6 +207,14 @@ html[data-vt="theme"]::view-transition-new(root){z-index:2;clip-path:circle(0 at
 figure.tikz:not(.tikz-loading) .tikz-placeholder,figure.tikz.tikz-failed .tikz-spinner{display:none}
 /* the theme is dark by default, so invert SVG strokes in dark mode */
 html:not([data-theme="light"]) .prose .tikz svg{filter:invert(1) hue-rotate(180deg)}
+/* diagrams (Mermaid) — same lazy placeholder pattern as TikZ */
+.prose .mermaid{margin:1.6em 0;display:flex;align-items:center;justify-content:center}
+.prose .mermaid.mermaid-loading{min-height:120px}
+.prose .mermaid svg{display:block;max-width:100%;height:auto}
+.mermaid-placeholder{display:flex;align-items:center;gap:.6rem;color:var(--faint);font-size:.82rem}
+.mermaid-spinner{width:18px;height:18px;flex:0 0 auto;border-radius:50%;border:2px solid var(--border);border-top-color:var(--muted);animation:tikz-spin .9s linear infinite}
+figure.mermaid:not(.mermaid-loading) .mermaid-placeholder,figure.mermaid.mermaid-failed .mermaid-spinner{display:none}
+html:not([data-theme="light"]) .prose .mermaid svg{filter:invert(1) hue-rotate(180deg)}
 @media (hover:hover) and (pointer:fine){
 .nav-links a:hover{color:var(--text)}
 .icon-btn:hover{color:var(--text)}
@@ -484,43 +492,48 @@ footer a:hover{color:var(--text)}
 })();
 </script>
 <script>
-// Diagrams: rewrite ```tikz fenced blocks into placeholder figures and render
-// lazily via Kroki. TikZJax's hosted assets are unreliable (403), so we use
-// server-side rendering and insert the returned SVG.
+// Diagrams: rewrite ```tikz and ```mermaid fenced blocks into placeholder
+// figures with a loading spinner, then render lazily when near the viewport.
+// TikZ renders via Kroki; Mermaid loads mermaid@10 on first use.
 (function(){
   var figures = [];
-  Array.prototype.forEach.call(document.querySelectorAll('pre > code.language-tikz'), function(code){
-    var pre = code.parentNode;
-    var fig = document.createElement('figure');
-    fig.className = 'tikz tikz-loading';
-    var ph = document.createElement('div');
-    ph.className = 'tikz-placeholder';
-    ph.setAttribute('aria-hidden', 'true');
-    var spin = document.createElement('span');
-    spin.className = 'tikz-spinner';
-    var label = document.createElement('span');
-    label.className = 'tikz-loading-text';
-    label.textContent = 'Rendering diagram\u2026';
-    ph.appendChild(spin); ph.appendChild(label);
-    fig.appendChild(ph);
-    pre.parentNode.replaceChild(fig, pre);
-    figures.push({ fig: fig, label: label, text: code.textContent, done: false });
-  });
+  var mmdCount = 0;
+  function collect(kind, selector){
+    Array.prototype.forEach.call(document.querySelectorAll(selector), function(code){
+      var pre = code.parentNode;
+      var fig = document.createElement('figure');
+      fig.className = kind + ' ' + kind + '-loading';
+      var ph = document.createElement('div');
+      ph.className = kind + '-placeholder';
+      ph.setAttribute('aria-hidden', 'true');
+      var spin = document.createElement('span');
+      spin.className = kind + '-spinner';
+      var label = document.createElement('span');
+      label.className = kind + '-loading-text';
+      label.textContent = 'Rendering diagram\u2026';
+      ph.appendChild(spin); ph.appendChild(label);
+      fig.appendChild(ph);
+      pre.parentNode.replaceChild(fig, pre);
+      figures.push({ fig: fig, kind: kind, label: label, text: code.textContent, done: false, id: mmdCount++ });
+    });
+  }
+  collect('tikz', 'pre > code.language-tikz');
+  collect('mermaid', 'pre > code.language-mermaid');
   if (!figures.length) return;
 
   function markFailed(item){
     if (item.done) return;
     item.done = true;
-    item.fig.classList.add('tikz-failed');
-    item.fig.classList.remove('tikz-loading');
+    item.fig.classList.add(item.kind + '-failed');
+    item.fig.classList.remove(item.kind + '-loading');
     if (item.label) item.label.textContent = 'Diagram failed to load.';
   }
-  function markDone(item, svgText){
+  function markTikzDone(item, svgText){
     if (item.done) return;
-    item.done = true;
     var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
     var svg = doc.querySelector('svg');
     if (!svg || doc.querySelector('parsererror')) { markFailed(item); return; }
+    item.done = true;
     item.fig.appendChild(document.importNode(svg, true));
     item.fig.classList.remove('tikz-loading');
   }
@@ -532,7 +545,7 @@ footer a:hover{color:var(--text)}
       + '\\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,backgrounds,decorations.pathreplacing,matrix,chains,scopes,patterns}\n'
       + '\\begin{document}\n' + s + '\n\\end{document}\n';
   }
-  function render(item){
+  function renderTikz(item){
     if (item.done) return;
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var t = setTimeout(function(){ if (ctrl) ctrl.abort(); markFailed(item); }, 30000);
@@ -546,17 +559,74 @@ footer a:hover{color:var(--text)}
       return res.text();
     }).then(function(svg){
       clearTimeout(t);
-      markDone(item, svg);
+      markTikzDone(item, svg);
     }).catch(function(){
       clearTimeout(t);
       markFailed(item);
     });
   }
+
+  // mermaid: library fetched once, on first use; each figure renders itself
+  var mermaidPromise = null;
+  function ensureMermaid(){
+    if (window.mermaid && window.mermaid.render) return Promise.resolve(window.mermaid);
+    if (!mermaidPromise) {
+      mermaidPromise = new Promise(function(resolve, reject){
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+        s.onload = function(){
+          try {
+            window.mermaid.initialize({
+              startOnLoad: false,
+              theme: 'neutral',
+              securityLevel: 'strict',
+              fontFamily: '-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif'
+            });
+            resolve(window.mermaid);
+          } catch (e) { reject(e); }
+        };
+        s.onerror = function(){ reject(new Error('mermaid failed to load')); };
+        document.head.appendChild(s);
+      });
+    }
+    return mermaidPromise;
+  }
+  function renderMermaid(item){
+    if (item.done) return;
+    var t = setTimeout(function(){ markFailed(item); }, 30000);
+    ensureMermaid().then(function(mm){
+      return mm.render('kite-mmd-' + item.id, item.text);
+    }).then(function(out){
+      clearTimeout(t);
+      if (item.done) return;
+      var holder = document.createElement('div');
+      holder.className = 'mermaid-svg';
+      holder.innerHTML = out.svg;
+      if (!holder.querySelector('svg')) throw new Error('empty mermaid output');
+      item.done = true;
+      item.fig.appendChild(holder);
+      try { if (out.bindFunctions) out.bindFunctions(holder); } catch (e) {}
+      item.fig.classList.remove('mermaid-loading');
+    }).catch(function(){
+      clearTimeout(t);
+      markFailed(item);
+    });
+  }
+
+  function render(item){
+    if (item.kind === 'mermaid') renderMermaid(item);
+    else renderTikz(item);
+  }
   function itemFor(el){
     for (var i = 0; i < figures.length; i++) if (figures[i].fig === el) return figures[i];
     return null;
   }
-  window.__kiteRenderAllTikZ = function(){ figures.forEach(render); };
+  window.__kiteRenderAllTikZ = function(){
+    figures.forEach(function(item){ if (item.kind === 'tikz') renderTikz(item); });
+  };
+  window.__kiteRenderAllMermaid = function(){
+    figures.forEach(function(item){ if (item.kind === 'mermaid') renderMermaid(item); });
+  };
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
@@ -570,6 +640,7 @@ footer a:hover{color:var(--text)}
     figures.forEach(function(item){ io.observe(item.fig); });
   } else {
     window.__kiteRenderAllTikZ();
+    window.__kiteRenderAllMermaid();
   }
 })();
 </script>
